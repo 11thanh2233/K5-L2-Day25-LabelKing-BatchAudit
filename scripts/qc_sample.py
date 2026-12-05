@@ -8,8 +8,11 @@ The seed is the group code, so the same command gives the same sample on every m
 Write the seed into decision.md. Fill reviewer, code, level, note after looking at each box.
 code is empty or OK for a correct box; level is nang, chinh or nhe.
 
-summary: per lot, the sample size, severe errors (nang), main errors (nang + chinh) and the
-verdict the suggested rule gives. The group may decide otherwise and says why in decision.md.
+summary: per lot, the sample size, severe errors (nang), main errors (nang + chinh), the most
+repeated main-error code and the verdict the suggested rule gives: Hold below --per-lot boxes,
+Rework when one code repeats on more than 30% of the sample (a lot-wide error the fix left),
+Release otherwise. Scattered box errors do not make a lot broken; they go into the tickets.
+The group may decide otherwise and says why in decision.md.
 """
 
 import argparse
@@ -24,6 +27,8 @@ from batch_checks_starter import find_lots, read_lot  # noqa: E402
 
 FIELDS = ("lot", "frame", "box_id", "class", "reviewer", "code", "level", "note")
 LEVELS = {"", "nang", "chinh", "nhe"}
+MIN_SAMPLE = 8
+REPEAT_SHARE = 0.30
 
 
 def draw(lots, group, n, per_lot):
@@ -49,18 +54,20 @@ def summary(rows):
         level = row["level"].strip()
         if level not in LEVELS:
             raise ValueError(f"{row['lot']} {row['box_id']}: level {level!r} ngoài {sorted(LEVELS - {''})}")
-        lot = out.setdefault(row["lot"], {"n": 0, "nang": 0, "chinh": 0})
+        lot = out.setdefault(row["lot"], {"n": 0, "nang": 0, "chinh": 0, "codes": {}})
         lot["n"] += 1
         if level in ("nang", "chinh"):
             lot[level] += 1
+            code = row["code"].strip().upper() or "?"
+            lot["codes"][code] = lot["codes"].get(code, 0) + 1
     for lot in out.values():
-        main = lot["nang"] + lot["chinh"]
-        lot["ti_le_loi_chinh"] = round(main / lot["n"], 3)
-        if lot["nang"]:
-            lot["goi_y"] = "Rework"
-        elif lot["n"] < 8:
+        codes = lot.pop("codes")
+        lot["ti_le_loi_chinh"] = round((lot["nang"] + lot["chinh"]) / lot["n"], 3)
+        top = max(codes, key=codes.get) if codes else ""
+        lot["lap_nhieu_nhat"] = f"{top} {codes[top]}/{lot['n']}" if top else "-"
+        if lot["n"] < MIN_SAMPLE:
             lot["goi_y"] = "Hold"
-        elif main / lot["n"] > 0.05:
+        elif top and codes[top] / lot["n"] > REPEAT_SHARE:
             lot["goi_y"] = "Rework"
         else:
             lot["goi_y"] = "Release"
@@ -96,10 +103,10 @@ def main():
                 if not set(FIELDS) <= set(reader.fieldnames or ()):
                     raise ValueError(f"{args.qc}: thiếu cột, cần {','.join(FIELDS)}")
                 result = summary(list(reader))
-            print("lot | n | nang | chinh | ti_le_loi_chinh | goi_y")
+            print("lot | n | nang | chinh | ti_le_loi_chinh | lap_nhieu_nhat | goi_y")
             for lot in sorted(result, key=lambda name: (len(name), name)):
                 r = result[lot]
-                print(f"{lot} | {r['n']} | {r['nang']} | {r['chinh']} | {r['ti_le_loi_chinh']} | {r['goi_y']}")
+                print(f"{lot} | {r['n']} | {r['nang']} | {r['chinh']} | {r['ti_le_loi_chinh']} | {r['lap_nhieu_nhat']} | {r['goi_y']}")
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(2, f"{exc}\n")
 

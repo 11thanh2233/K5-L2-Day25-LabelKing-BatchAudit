@@ -98,13 +98,18 @@ class ToolTest(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 60)
         for i in range(1, 7):
             self.assertGreaterEqual(sum(r["lot"] == f"lo{i}" for r in rows), 8)
-        rows[0].update(reviewer="A", code="E2", level="nang")
+        lot = [r for r in rows if r["lot"] == "lo1"]
+        lot[0].update(reviewer="A", code="E1", level="nang")  # one scattered box error
+        for r in [r for r in rows if r["lot"] == "lo2"][:4]:  # the same error on half the sample
+            r.update(reviewer="A", code="e2", level="chinh")
         with first.open("w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(handle, rows[0].keys())
             writer.writeheader()
             writer.writerows(rows)
         summary = run(SCRIPTS / "qc_sample.py", "summary", first).stdout
-        self.assertIn("Rework", next(line for line in summary.splitlines() if line.startswith(rows[0]["lot"] + " ")))
+        verdict = {line.split(" | ")[0]: line.rsplit(" | ", 1)[1] for line in summary.splitlines()[1:]}
+        self.assertEqual((verdict["lo1"], verdict["lo2"], verdict["lo3"]), ("Release", "Rework", "Release"))
+        self.assertIn("E2 4/", next(line for line in summary.splitlines() if line.startswith("lo2 ")))
 
     def test_audit_report_counts_openings_only(self):
         log = self.tmp / "audit_log.csv"

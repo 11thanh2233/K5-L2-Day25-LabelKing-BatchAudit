@@ -13,7 +13,7 @@
 
 Tổng 100 điểm, chấm theo nhóm. Coach có thể cộng hoặc trừ điểm cá nhân theo quan sát.
 
-**Ma trận hậu quả.** "Hỏng" nghĩa là sau khi nhóm sửa, lô vẫn còn lỗi chính hoặc nặng ở hơn 5% số box.
+**Ma trận hậu quả.** "Hỏng" nghĩa là sau khi nhóm sửa, lô vẫn còn lỗi cả lô: một kiểu `L-*` lặp trên cả một lớp, lệch rõ so với các lô khác của cùng model. Phép sửa làm lô tệ hơn pre-label gốc cũng tính là hỏng. Lỗi lẻ từng box mà model nào cũng có không làm lô hỏng; ghi chúng vào phiếu lỗi và hồ sơ lỗi model.
 
 | Lô thật sau sửa | Release | Hold | Rework |
 | --- | ---: | ---: | ---: |

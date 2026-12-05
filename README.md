@@ -126,7 +126,7 @@ flowchart LR
 
 Mức lỗi ghi `nang`, `chinh` hoặc `nhe`. Kiểu lỗi cả lô ghi `L-YAW`, `L-SIZE`, `L-Z`, `L-XY`, `L-OTHER` hoặc `L-NONE`. Nguyên nhân gốc là một trong `nhãn`, `model`, `cảm biến`, `quy trình`.
 
-**Luật phán quyết.** Có lỗi nặng → Rework. Lỗi chính quá 5% số hộp → Rework. Mẫu quá nhỏ hoặc mơ hồ → Hold. Còn lại → Release. Lô Hold hoặc Rework cần nguyên nhân gốc.
+**Luật phán quyết.** Sau khi sửa, lô còn lỗi cả lô (`batch_report_sau_sua.json` vẫn cờ lô đó, hoặc QC thấy cùng một lỗi lặp trên nhiều box) → Rework. Phép sửa làm lô tệ hơn → hoàn tác, rồi xét lại. Bằng chứng mơ hồ hoặc mẫu quá nhỏ → Hold. Còn lại → Release. Lỗi lẻ từng box không làm lô hỏng; ghi vào phiếu lỗi. Lô Hold hoặc Rework cần nguyên nhân gốc.
 
 Phán quyết dành cho lô **sau khi bạn sửa**, tức file trong `final_file`, không phải pre-label gốc. Nếu phép sửa cả lô đã gỡ hết lỗi hệ thống và QC trên file đã sửa đạt ngưỡng thì chọn **Release**. Đừng chọn Rework chỉ vì lô gốc từng hỏng. Rework nghĩa là trả lô về vì nhóm chưa sửa được.
 
