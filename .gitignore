@@ -1,0 +1,33 @@
+/local/
+/data/
+/gold/
+/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+# Coach-only files never enter a student fork
+coach_*
+*manifest*
+*gold*
+# Raw VF data and images from the coach's zip
+*.bin
+*.pcd
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.pdf
+*.xml
+*.json
+*.csv
+!/templates/*.csv
+!/templates/*.json
+
+# ket-qua/ is the submission folder: its tables, reports and slides are committed to the fork.
+# Raw VF data, camera images and BEV renders stay ignored by the rules above.
+!/ket-qua/**/*.csv
+!/ket-qua/**/*.json
+!/ket-qua/**/*.pdf

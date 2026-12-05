@@ -1,0 +1,28 @@
+{
+  "group": "N03",
+  "lots": {
+    "lo1": {
+      "flag": true,
+      "type": "L-Z",
+      "scope": "Car",
+      "fix": {"dz": -0.2},
+      "evidence": "median_base_car -1.52 so với -1.74 (n=31); soi 3 box: cả 3 lơ lửng",
+      "verdict": "Release",
+      "root_cause": "model",
+      "opened": 7,
+      "final_file": "lo1_fixed.json"
+    },
+    "lo2": {
+      "flag": false,
+      "type": "L-NONE",
+      "scope": "",
+      "fix": {},
+      "evidence": "không chỉ số nào vượt ngưỡng; soi 5 box ngẫu nhiên: 0 lỗi chính",
+      "verdict": "Hold",
+      "root_cause": "quy trình",
+      "opened": 5,
+      "final_file": ""
+    }
+  },
+  "verdict_revised": null
+}

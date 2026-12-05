@@ -1,0 +1,172 @@
+[
+  {
+    "name": "Car",
+    "color": "#ff1744",
+    "type": "cuboid",
+    "attributes": [
+      {
+        "name": "pp_id",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "pp_score",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "warn",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Truck",
+    "color": "#ff9100",
+    "type": "cuboid",
+    "attributes": [
+      {
+        "name": "pp_id",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "pp_score",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "warn",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Bus",
+    "color": "#ffea00",
+    "type": "cuboid",
+    "attributes": [
+      {
+        "name": "pp_id",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "pp_score",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "warn",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Cyclist",
+    "color": "#00e676",
+    "type": "cuboid",
+    "attributes": [
+      {
+        "name": "pp_id",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "pp_score",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "warn",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Pedestrian",
+    "color": "#2979ff",
+    "type": "cuboid",
+    "attributes": [
+      {
+        "name": "pp_id",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "pp_score",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      },
+      {
+        "name": "warn",
+        "mutable": true,
+        "input_type": "text",
+        "default_value": "",
+        "values": [
+          ""
+        ]
+      }
+    ]
+  }
+]

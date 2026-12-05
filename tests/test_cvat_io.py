@@ -1,0 +1,120 @@
+"""push and fetch-job against tests/fake_cvat, which mimics CVAT 2.83 frame numbering."""
+
+import csv
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+
+
+def env_for(tmp_path, **extra):
+    state = tmp_path / "cvat.json"
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "tests" / "fake_cvat"), FAKE_CVAT_STATE=str(state),
+               CVAT_PASSWORD="fake", **extra)
+    return state, env
+
+
+def cli(script, *args, env):
+    return subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)],
+                          env=env, capture_output=True, text=True)
+
+
+def box(label="Car", x=10.0, **kw):
+    return dict(label=label, x=x, y=0.0, z=-0.9, length=4.2, width=1.8, height=1.6, yaw=0.1, **kw)
+
+
+def push(tmp_path, doc, env):
+    pre = tmp_path / "prelabel.json"
+    pre.write_text(json.dumps(doc))
+    return cli("prelabel.py", "push", pre, "--host", "fake", "--user", "u", "--task", "1", env=env)
+
+
+def test_push_json_carries_pp_id_score_and_warn(tmp_path):
+    state, env = env_for(tmp_path)
+    doc = {"frames": {"s01f12": [box(pp_id=7, score=0.834, warn="near_edge")], "s01f20": [box("Pedestrian", 5.0, pp_id=3, score=0.4)],
+                      "s01f99": [box(pp_id=1, score=0.9)]}}
+    res = push(tmp_path, doc, env)
+    assert res.returncode == 0, res.stderr
+    rows = json.loads(state.read_text())
+    # s01f12 is source frame 12 = task index 1; s01f99 is not in the task and is skipped
+    assert [(r["frame"], r["label_id"], r["points"][0]) for r in rows] == [(1, 1, 10.0), (5, 5, 5.0)]
+    assert rows[0]["attributes"] == [{"spec_id": 11, "value": "7"}, {"spec_id": 12, "value": "0.83"},
+                                     {"spec_id": 13, "value": "near_edge"}]
+    assert len(rows[0]["points"]) == 16 and "bỏ qua 1" in res.stdout
+
+
+def test_push_null_score_never_writes_a_default_score(tmp_path):
+    state, env = env_for(tmp_path)
+    # a box may ship with score = null; the other frame keeps its score
+    doc = {"frames": {"s01f10": [box(pp_id=4, score=0.7)], "s01f12": [box(pp_id=5, score=None, warn=None)]}}
+    assert push(tmp_path, doc, env).returncode == 0
+    rows = json.loads(state.read_text())
+    assert rows[0]["attributes"] == [{"spec_id": 11, "value": "4"}, {"spec_id": 12, "value": "0.70"}]
+    assert rows[1]["attributes"] == [{"spec_id": 11, "value": "5"}]
+
+
+def test_to_csv_keeps_null_score_boxes_under_min_score(tmp_path):
+    pre, out = tmp_path / "p.json", tmp_path / "p.csv"
+    pre.write_text(json.dumps({"frames": {"s01f10": [box(score=None), box(x=20.0, score=0.1), box(x=30.0, score=0.9)]}}))
+    res = cli("prelabel.py", "to-csv", pre, "--out", out, "--min-score", "0.3", env=dict(os.environ))
+    assert res.returncode == 0, res.stderr
+    assert [float(r["x"]) for r in csv.DictReader(out.open(encoding="utf-8"))] == [10.0, 30.0]
+
+
+def test_push_warns_when_task_has_no_attributes(tmp_path):
+    state, env = env_for(tmp_path, FAKE_CVAT_NO_ATTRS="1")
+    res = push(tmp_path, {"frames": {"s01f10": [box(pp_id=4, score=0.5)]}}, env)
+    assert res.returncode == 0 and "templates/cvat_labels.json" in res.stdout
+    assert json.loads(state.read_text())[0]["attributes"] == []
+
+
+def test_push_refuses_a_task_that_already_has_boxes(tmp_path):
+    state, env = env_for(tmp_path)
+    doc = {"frames": {"s01f10": [box()]}}
+    assert push(tmp_path, doc, env).returncode == 0
+    res = push(tmp_path, doc, env)
+    assert res.returncode == 2 and "Task đã có hộp" in res.stderr
+    assert len(json.loads(state.read_text())) == 1
+
+
+def test_label_template_matches_push_attributes():
+    labels = json.loads((ROOT / "templates" / "cvat_labels.json").read_text(encoding="utf-8"))
+    assert [l["name"] for l in labels] == ["Car", "Truck", "Bus", "Cyclist", "Pedestrian"]
+    for l in labels:
+        assert l["type"] == "cuboid"
+        assert [(a["name"], a["input_type"], a["mutable"]) for a in l["attributes"]] == \
+            [("pp_id", "text", True), ("pp_score", "text", True), ("warn", "text", True)]
+
+
+def seed(state, frames):
+    cuboid = lambda f: dict(type="cuboid", frame=f, label_id=1, points=[float(f), 0, -0.9, 0, 0, 0.1, 4.2, 1.8, 1.6] + [0] * 7)
+    state.write_text(json.dumps([cuboid(f) for f in frames]))
+
+
+def fetch(tmp_path, job, env):
+    out = tmp_path / f"job{job}.csv"
+    res = cli("quality_3d.py", "fetch-job", "--host", "fake", "--user", "u", "--job", job, "--out", out, env=env)
+    assert res.returncode == 0, res.stderr
+    rows = [(r["frame"], float(r["x"])) for r in csv.DictReader(out.open(encoding="utf-8"))]
+    return rows, Path(f"{out}.frames.txt").read_text().split()
+
+
+def test_fetch_gt_job_maps_absolute_included_frames_and_drops_deleted(tmp_path):
+    state, env = env_for(tmp_path)
+    seed(state, range(6))
+    rows, frames = fetch(tmp_path, 2, env)
+    # included source frames 12, 16, 20 -> indices 1, 3, 5; index 3 (s01f16) is deleted
+    assert frames == ["s01f12", "s01f20"]
+    assert rows == [("s01f12", 1.0), ("s01f20", 5.0)]
+
+
+def test_fetch_annotation_job_covers_its_frame_range(tmp_path):
+    state, env = env_for(tmp_path)
+    seed(state, (0, 4))
+    rows, frames = fetch(tmp_path, 1, env)
+    assert frames == [f"s01f{n}" for n in (10, 12, 14, 16, 18, 20)]
+    assert rows == [("s01f10", 0.0), ("s01f18", 4.0)]
