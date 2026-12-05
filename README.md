@@ -128,6 +128,8 @@ Mức lỗi ghi `nang`, `chinh` hoặc `nhe`. Kiểu lỗi cả lô ghi `L-YAW`,
 
 **Luật phán quyết.** Có lỗi nặng → Rework. Lỗi chính quá 5% số hộp → Rework. Mẫu quá nhỏ hoặc mơ hồ → Hold. Còn lại → Release. Lô Hold hoặc Rework cần nguyên nhân gốc.
 
+Phán quyết dành cho lô **sau khi bạn sửa**, tức file trong `final_file`, không phải pre-label gốc. Nếu phép sửa cả lô đã gỡ hết lỗi hệ thống và QC trên file đã sửa đạt ngưỡng thì chọn **Release**. Đừng chọn Rework chỉ vì lô gốc từng hỏng. Rework nghĩa là trả lô về vì nhóm chưa sửa được.
+
 ## Chấm điểm và nộp bài
 
 [Rubric](RUBRIC.md) chia 100 điểm cho kế hoạch, script, chẩn đoán từng lô, sửa, hồ sơ lỗi model, phán quyết và QC, phản biện và exit ticket. Báo lỗi cả lô ở lô không có lỗi đó bị trừ điểm, nên mỗi cờ cần bằng chứng.

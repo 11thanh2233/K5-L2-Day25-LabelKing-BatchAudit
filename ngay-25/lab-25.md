@@ -110,7 +110,7 @@ python scripts/qc_sample.py draw data --group <NHOM> --fixed ket-qua --out ket-q
 python scripts/qc_sample.py summary ket-qua/qc.csv
 ```
 
-Phán quyết từng lô: có lỗi nặng → Rework; lỗi chính > 5% → Rework; mẫu quá nhỏ hoặc mơ hồ → Hold; còn lại → Release. Ghi lý do và seed vào `decision.md`. Chép [`diagnosis.example.json`](../templates/diagnosis.example.json) thành `ket-qua/diagnosis.json` và điền đủ 6 lô; Hold và Rework cần `root_cause`.
+Phán quyết từng lô: có lỗi nặng → Rework; lỗi chính > 5% → Rework; mẫu quá nhỏ hoặc mơ hồ → Hold; còn lại → Release. Phán quyết xét lô **sau khi sửa** (file `final_file`), không phải pre-label gốc. Lô đã sửa xong và QC đạt ngưỡng thì chọn Release, đừng chọn Rework chỉ vì lô gốc từng hỏng. Ghi lý do và seed vào `decision.md`. Chép [`diagnosis.example.json`](../templates/diagnosis.example.json) thành `ket-qua/diagnosis.json` và điền đủ 6 lô; Hold và Rework cần `root_cause`.
 
 ```sh
 python -m labkit --checkpoint submit

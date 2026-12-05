@@ -20,4 +20,6 @@ Tổng 100 điểm, chấm theo nhóm. Coach có thể cộng hoặc trừ đi�
 | còn hỏng | −1,5 | +0,75 | +1,5 |
 | tốt | +1,5 | +0,75 | 0 |
 
+Vì vậy lô bạn đã sửa xong mà vẫn ghi Rework được 0 điểm. Lô sửa đúng thì ghi Release.
+
 Sửa phán quyết sau phiên phản biện được một lần (đổi được nhiều lô trong lần đó) và trừ 1 điểm khỏi mục Phán quyết và QC. Soi lô thật trong T1 tính vào ngân sách 40. Công cụ tự kiểm của repo chỉ soát hồ sơ.
