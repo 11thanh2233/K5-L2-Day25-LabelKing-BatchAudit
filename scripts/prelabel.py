@@ -9,7 +9,7 @@ this script only reads its output JSON (pp_prelabel.py --out), so Day 25 needs n
           defines them (templates/cvat_labels.json) and the box carries a value; a box with score = null
           leaves pp_score empty
   cost    compare pre-label with the final snapshot: kept / edited / deleted / added boxes and
-          the Day 14 correction cost 0.3*delete + 1*add + 0.5*edit
+          the Day 25 3D correction cost 0.3*delete + 1*add + 0.5*edit
 
 CVAT's own automatic-annotation dialog does not offer models for 3D tasks (cvat-ai/cvat PR #11518
 proposed it and was closed unmerged), which is why pre-labels go through the SDK here.
@@ -24,10 +24,15 @@ import os
 from pathlib import Path
 import re
 
+from scipy.optimize import linear_sum_assignment
+
 FIELDS = "frame,id,class,x,y,z,l,w,h,yaw,occluded".split(",")
 CLASSES = {"Car", "Truck", "Bus", "Cyclist", "Pedestrian"}
 MATCH_IOU = 0.5  # a pre-label box counts as "used" when the final box overlaps it this much
-EDIT_IOU = 0.7  # below this, or with another class or a heading off by > 30 deg, it was edited
+EDIT_CENTER_M = 0.3
+EDIT_YAW = math.radians(10)
+EDIT_EDGE_M = 0.2
+MAX_RANGE = 50.0
 
 
 def read_snapshot(path):
@@ -93,15 +98,21 @@ def yaw_diff(a, b):
 
 
 def match(pred, final):
-    """Greedy one-to-one matching by BEV-IoU (enough for a few dozen boxes per frame)."""
-    pairs = sorted(((bev_iou(p, f), i, j) for i, p in enumerate(pred) for j, f in enumerate(final)), reverse=True)
-    used_p, used_f, out = set(), set(), []
-    for iou, i, j in pairs:
-        if iou < MATCH_IOU:
-            break
-        if i not in used_p and j not in used_f:
-            used_p.add(i), used_f.add(j), out.append((iou, pred[i], final[j]))
-    return out
+    """One-to-one assignment maximizing total BEV IoU at or above 0.5."""
+    if not pred or not final:
+        return []
+    keys = ("cls", "x", "y", "z", "l", "w", "h", "yaw")
+    pred, final = [sorted(boxes, key=lambda b: tuple(b[k] for k in keys)) for boxes in (pred, final)]
+    table = [[bev_iou(p, f) for f in final] for p in pred]
+    indices = linear_sum_assignment([[-v if v >= MATCH_IOU else 1e6 for v in row] for row in table])
+    return [(pred[i], final[j]) for i, j in zip(*indices) if table[i][j] >= MATCH_IOU]
+
+
+def needs_edit(a, b):
+    return (a["cls"] != b["cls"]
+            or math.dist([a[k] for k in "xyz"], [b[k] for k in "xyz"]) > EDIT_CENTER_M
+            or yaw_diff(a["yaw"], b["yaw"]) > EDIT_YAW
+            or any(abs(a[k] - b[k]) > EDIT_EDGE_M for k in "lwh"))
 
 
 def cmd_to_csv(args):
@@ -115,7 +126,7 @@ def cmd_to_csv(args):
             if b["label"] not in CLASSES or (score is not None and float(score) < args.min_score):
                 continue
             rows.append((frame, f"p{n}", b["label"], b["x"], b["y"], b["z"], b["length"], b["width"],
-                         b["height"], float(b["yaw"]) % math.tau, 0))
+                         b["height"], float(b["yaw"]) % math.tau, int(bool(b.get("occluded")))))
     with args.out.open("x", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(FIELDS)
@@ -143,7 +154,7 @@ def push_boxes(path):
             attrs = {"pp_id": str(b.get("pp_id") or "").strip(),
                      "pp_score": "" if b.get("score") is None else f"{float(b['score']):.2f}",
                      "warn": str(b.get("warn") or "").strip()}
-            out.append(dict(box, frame=frame, id=f"p{n}", cls=b["label"], occluded="0",
+            out.append(dict(box, frame=frame, id=f"p{n}", cls=b["label"], occluded=str(int(bool(b.get("occluded")))),
                             attrs={k: v for k, v in attrs.items() if v}))
     return out
 
@@ -174,7 +185,7 @@ def cmd_push(args):
             # CVAT 3D cuboids carry 16 numbers: x,y,z, rx,ry,rz, l,w,h then 7 zeros.
             points = [b["x"], b["y"], b["z"], 0.0, 0.0, b["yaw"], b["l"], b["w"], b["h"]] + [0.0] * 7
             shapes.append(models.LabeledShapeRequest(type="cuboid", frame=index[b["frame"]], label_id=label.id,
-                                                     points=points, attributes=attributes))
+                                                     points=points, attributes=attributes, occluded=b["occluded"] == "1"))
         task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
     print(f"Đã đẩy {len(shapes)} cuboid ({with_attrs} có thuộc tính {'/'.join(PUSH_ATTRS)}); "
           f"bỏ qua {skipped} (frame hoặc lớp không có trong task)")
@@ -184,6 +195,11 @@ def cmd_push(args):
 
 def cmd_cost(args):
     pred, final = read_snapshot(args.prelabel), read_snapshot(args.final)
+    requested = args.frame
+    if requested and not any(box["frame"] == requested for box in pred + final):
+        raise ValueError(f"Không thấy frame {requested} trong cả hai snapshot")
+    pred, final = [[box for box in rows if math.hypot(box["x"], box["y"]) <= MAX_RANGE
+                    and (not requested or box["frame"] == requested)] for rows in (pred, final)]
     # union: a frame whose prelabels were all deleted must still count those deletions
     frames = sorted({b["frame"] for b in final} | {b["frame"] for b in pred})
     total = dict(frames=len(frames), prelabel=0, final=0, kept=0, edited=0, deleted=0, added=0)
@@ -191,8 +207,7 @@ def cmd_cost(args):
         p = [b for b in pred if b["frame"] == f]
         q = [b for b in final if b["frame"] == f]
         pairs = match(p, q)
-        edited = sum(1 for iou, a, b in pairs
-                     if iou < EDIT_IOU or a["cls"] != b["cls"] or yaw_diff(a["yaw"], b["yaw"]) > math.radians(30))
+        edited = sum(needs_edit(a, b) for a, b in pairs)
         total["prelabel"] += len(p)
         total["final"] += len(q)
         total["edited"] += edited
@@ -222,6 +237,7 @@ def main():
     c = sub.add_parser("cost", help="so pre-label với snapshot cuối để đo công sửa")
     c.add_argument("prelabel", type=Path)
     c.add_argument("final", type=Path)
+    c.add_argument("--frame", help="chỉ tính frame sSSfII này")
     c.set_defaults(run=cmd_cost)
     args = parser.parse_args()
     try:

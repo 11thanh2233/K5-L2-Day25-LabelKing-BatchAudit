@@ -8,11 +8,9 @@ __pycache__/
 .DS_Store
 .env
 .env.*
-# Coach-only files never enter a student fork
 coach_*
 *manifest*
 *gold*
-# Raw VF data and images from the coach's zip
 *.bin
 *.pcd
 *.zip
@@ -26,8 +24,14 @@ coach_*
 !/templates/*.csv
 !/templates/*.json
 
-# ket-qua/ is the submission folder: its tables, reports and slides are committed to the fork.
-# Raw VF data, camera images and BEV renders stay ignored by the rules above.
-!/ket-qua/**/*.csv
-!/ket-qua/**/*.json
-!/ket-qua/**/*.pdf
+# Chỉ các đầu ra đã quy định được đưa lên fork public.
+!/ket-qua/audit_log.csv
+!/ket-qua/fix_log.csv
+!/ket-qua/flags.csv
+!/ket-qua/qc.csv
+!/ket-qua/diagnosis.json
+!/ket-qua/batch_report.json
+!/ket-qua/batch_report_sau_sua.json
+!/ket-qua/lo[1-6]_fixed.json
+!/ket-qua/present.pdf
+!/ket-qua/verdict_revised.json

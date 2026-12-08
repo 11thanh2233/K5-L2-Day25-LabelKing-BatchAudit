@@ -1,8 +1,7 @@
 """Run box rules and lot rules over a group's six lots, then write batch_report.json.
 
-    cp scripts/batch_checks_starter.py ket-qua/batch_checks.py
-    python ket-qua/batch_checks.py data --out ket-qua/batch_report.json --flags ket-qua/flags.csv
-    python ket-qua/batch_checks.py data --fixed ket-qua --out ket-qua/batch_report_sau_sua.json
+    python src/batch_checks.py data --out ket-qua/batch_report.json --flags ket-qua/flags.csv
+    python src/batch_checks.py data --fixed ket-qua --out ket-qua/batch_report_sau_sua.json
 
 `data` holds lo1 … lo6 from the coach's zip, each with prelabel.json and lidar/<frame>.bin.
 With --fixed DIR, a lot whose DIR/lo<n>_fixed.json exists is read from that file instead.

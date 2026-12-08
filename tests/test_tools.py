@@ -60,7 +60,7 @@ class ToolTest(unittest.TestCase):
         cls.out.mkdir()
 
     def batch(self, out, fixed=None):
-        args = [SCRIPTS / "batch_checks_starter.py", self.data, "--out", out, "--flags", self.tmp / "flags.csv"]
+        args = [ROOT / "src" / "batch_checks.py", self.data, "--out", out, "--flags", self.tmp / "flags.csv"]
         run(*args, *(["--fixed", fixed] if fixed else []))
         return {e["lot"]: e for e in json.loads(out.read_text(encoding="utf-8"))}
 
@@ -98,6 +98,8 @@ class ToolTest(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 60)
         for i in range(1, 7):
             self.assertGreaterEqual(sum(r["lot"] == f"lo{i}" for r in rows), 8)
+        for row in rows:
+            row.update(reviewer='A', code='OK')
         lot = [r for r in rows if r["lot"] == "lo1"]
         lot[0].update(reviewer="A", code="E1", level="nang")  # one scattered box error
         for r in [r for r in rows if r["lot"] == "lo2"][:4]:  # the same error on half the sample

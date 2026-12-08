@@ -1,27 +1,39 @@
-"""Check the local Day 25 submission structure at a chosen checkpoint."""
+"""Check Day 25 deliverables before tagging the audit and final submission."""
 
 import argparse
+from collections import Counter
 import csv
 import json
 from pathlib import Path
 import re
-import subprocess
 import sys
+
+from .git_gate import check_after_lock, check_member_reports, git, team_members
+from .qc_contract import (
+    LOTS, MIN_QC_TOTAL, ROOT_CAUSES, VERDICTS, population, qc_targets,
+    read_revision, require_sparse_hold, valid_reviews, valid_root_cause,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOTS = tuple(f"lo{i}" for i in range(1, 7))
 LOT_TYPES = {"L-YAW", "L-SIZE", "L-Z", "L-XY", "L-OTHER", "L-NONE"}
-VERDICTS = {"Release", "Hold", "Rework"}
-ROOT_CAUSES = {"nhãn", "model", "cảm biến", "quy trình"}
-FORBIDDEN = re.compile(r"(\.(bin|pcd|jpe?g|png|zip|xml)$|manifest|(^|/)coach_)", re.IGNORECASE)
+PROTECTED = re.compile(
+    r"(^|/)(?:data|gold|local|coach_data)(?:/|$)|(^|/)\.env(?:\.|$)|"
+    r"(^|/)(?:prelabel|calib)\.json$|(^|/)coach_|manifest|\.((?:bin|pcd|jpe?g|png|zip|xml))$",
+    re.IGNORECASE,
+)
+PUBLIC_ARTIFACT = re.compile(
+    r"ket-qua/(?:audit_log\.csv|fix_log\.csv|qc\.csv|flags\.csv|batch_report(?:_sau_sua)?\.json|"
+    r"diagnosis\.json|lo[1-6]_fixed\.json|present\.pdf|verdict_revised\.json)|templates/[^/]+\.(?:csv|json)"
+)
 CHECKPOINTS = {
     "plan": ("audit_plan.md",),
-    "script": ("batch_checks.py", "script_note.md"),
+    "script": ("script_note.md",),
     "audit": ("audit_log.csv", "fix_log.csv"),
-    "submit": ("prelabel_report.md", "model_defect_report.md", "decision.md", "present.pdf"),
+    "lock": ("prelabel_report.md", "model_defect_report.md", "decision.md"),
+    "submit": ("present.pdf",),
 }
-ORDER = ("plan", "script", "audit", "submit")
+ORDER = tuple(CHECKPOINTS)
 
 
 def read_csv(path, fields):
@@ -36,8 +48,8 @@ def read_csv(path, fields):
             yield row
 
 
-def template_fields(path):
-    with (ROOT / path).open(newline="", encoding="utf-8") as handle:
+def template_fields(name):
+    with (ROOT / "templates" / name).open(newline="", encoding="utf-8") as handle:
         return set(next(csv.reader(handle)))
 
 
@@ -45,104 +57,204 @@ def nonempty(path):
     return path.is_file() and path.stat().st_size > 0
 
 
-def verify_csv(out_dir, name, fields, problems):
+def verify_csv(out_dir, name, problems):
     try:
-        return list(read_csv(out_dir / name, fields))
+        return list(read_csv(out_dir / name, template_fields(name)))
     except (OSError, ValueError, csv.Error) as exc:
         problems.append(f"{name}: {exc}")
-        return None
+        return []
 
 
-def load_json(path, problems):
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def check_batch_report(out_dir, name, problems):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        doc = read_json(out_dir / name)
+        if not isinstance(doc, list) or not doc:
+            raise ValueError("cần danh sách {lot, flag, type, evidence}")
+        seen = set()
+        for i, entry in enumerate(doc):
+            if (not isinstance(entry, dict) or entry.get("lot") not in LOTS or not isinstance(entry.get("flag"), bool)
+                    or entry.get("type") not in LOT_TYPES or not isinstance(entry.get("evidence"), dict)):
+                raise ValueError(f"mục {i} cần lot lo1–lo6, flag true/false, type L-*, evidence là dict")
+            seen.add(entry["lot"])
+        if seen != set(LOTS):
+            raise ValueError(f"thiếu lô {', '.join(sorted(set(LOTS) - seen))}")
     except (OSError, ValueError) as exc:
-        problems.append(f"{path.name}: {exc}")
+        problems.append(f"{name}: {exc}")
+
+
+def warn_root_cause(artifact, name, lot, *, checkpoint):
+    if lot.get("verdict") in ("Hold", "Rework") and not valid_root_cause(lot.get("root_cause")):
+        choices = ", ".join(sorted(ROOT_CAUSES))
+        if checkpoint == "lock":
+            impact = ("Ở lock-d25, đây chỉ là cảnh báo. "
+                      "Coach tính điểm theo phán quyết cuối tại submit-d25.")
+        else:
+            impact = "Theo phán quyết cuối tại submit-d25, lô này nhận nửa điểm ô."
+        print(f"Cảnh báo {artifact} {name}: root_cause cần là một trong {choices}. {impact}",
+              file=sys.stderr)
+
+
+def check_diagnosis(out_dir, problems, *, warn=True):
+    try:
+        doc = read_json(out_dir / "diagnosis.json")
+        if not isinstance(doc, dict) or not isinstance(doc.get("group"), str) or not doc["group"].strip():
+            raise ValueError("cần group")
+        lots = doc.get("lots")
+        if not isinstance(lots, dict) or set(lots) != set(LOTS):
+            raise ValueError("lots cần đúng lo1 … lo6")
+        if doc.get("verdict_revised") is not None:
+            raise ValueError("đổi phán quyết ở verdict_revised.json sau mốc khóa")
+        for name, lot in lots.items():
+            if not isinstance(lot, dict) or not isinstance(lot.get("flag"), bool) or lot.get("type") not in LOT_TYPES:
+                problems.append(f"diagnosis.json {name}: cần flag true/false và type L-*")
+                continue
+            if lot["flag"] != (lot["type"] != "L-NONE"):
+                problems.append(f"diagnosis.json {name}: flag phải khớp type")
+            if lot.get("verdict") not in VERDICTS:
+                problems.append(f"diagnosis.json {name}: verdict là Release, Hold hoặc Rework")
+            if warn:
+                warn_root_cause("diagnosis.json", name, lot, checkpoint="lock")
+            fixed = f"{name}_fixed.json"
+            expected = fixed if nonempty(out_dir / fixed) else ""
+            if lot.get("final_file") != expected:
+                problems.append(f"diagnosis.json {name}: final_file cần là {expected!r} theo file đã dùng để rút QC")
+        return doc
+    except (OSError, ValueError) as exc:
+        problems.append(f"diagnosis.json: {exc}")
         return None
 
 
-def check_batch_report(out_dir, problems):
-    doc = load_json(out_dir / "batch_report.json", problems)
-    if doc is None:
-        return
-    if not isinstance(doc, list) or not doc:
-        problems.append("batch_report.json: cần một danh sách mục {lot, flag, type, evidence}")
-        return
-    for i, entry in enumerate(doc):
-        if (not isinstance(entry, dict) or entry.get("lot") not in LOTS or not isinstance(entry.get("flag"), bool)
-                or entry.get("type") not in LOT_TYPES or not isinstance(entry.get("evidence"), dict)):
-            problems.append(f"batch_report.json mục {i}: cần lot lo1–lo6, flag true/false, type L-*, evidence là dict")
-    missing = set(LOTS) - {e.get("lot") for e in doc if isinstance(e, dict)}
-    if missing:
-        problems.append(f"batch_report.json thiếu lô {', '.join(sorted(missing))}")
-
-
-def check_diagnosis(out_dir, problems):
-    doc = load_json(out_dir / "diagnosis.json", problems)
-    if doc is None:
-        return
-    if not isinstance(doc, dict) or not str(doc.get("group", "")).strip() or "verdict_revised" not in doc:
-        problems.append("diagnosis.json: cần group và khóa verdict_revised")
-    lots = doc.get("lots") if isinstance(doc, dict) else None
-    if not isinstance(lots, dict) or set(lots) != set(LOTS):
-        problems.append("diagnosis.json: lots cần đúng lo1 … lo6")
-        return
-    for name in LOTS:
-        lot = lots[name]
-        if not isinstance(lot, dict):
-            problems.append(f"diagnosis.json {name}: cần một object")
-            continue
-        if not isinstance(lot.get("flag"), bool) or lot.get("type") not in LOT_TYPES:
-            problems.append(f"diagnosis.json {name}: cần flag true/false và type L-*")
-        if lot.get("verdict") not in VERDICTS:
-            problems.append(f"diagnosis.json {name}: verdict là Release, Hold hoặc Rework")
-        if lot.get("verdict") in {"Hold", "Rework"} and lot.get("root_cause") not in ROOT_CAUSES:
-            problems.append(f"diagnosis.json {name}: Hold/Rework cần root_cause trong {sorted(ROOT_CAUSES)}")
-        final = lot.get("final_file")
-        if final and not nonempty(out_dir / final):
-            problems.append(f"diagnosis.json {name}: không thấy {final}")
-
-
-def check_qc(out_dir, problems):
-    rows = verify_csv(out_dir, "qc.csv", template_fields("templates/qc.csv"), problems)
-    if rows is None:
-        return
-    if len(rows) < 60:
-        problems.append(f"qc.csv: {len(rows)} box, cần ít nhất 60")
-    per_lot = {name: sum(r["lot"] == name for r in rows) for name in LOTS}
-    thin = [f"{name}={n}" for name, n in per_lot.items() if n < 8]
+def check_qc(out_dir, data_dir, doc, problems):
+    rows = verify_csv(out_dir, "qc.csv", problems)
+    if not doc:
+        return {}
+    try:
+        files = {name: out_dir / f"{name}_fixed.json" if (out_dir / f"{name}_fixed.json").is_file()
+                 else data_dir / name / "prelabel.json" for name in LOTS}
+        for name, path in files.items():
+            frames = read_json(path)["frames"]
+            raw_frames = read_json(data_dir / name / "prelabel.json")["frames"]
+            if set(frames) != set(raw_frames):
+                raise ValueError(f"{name}: danh sách frame của file cuối phải khớp lô gốc")
+        eligible = set(population(files))
+        reviews = valid_reviews(rows, eligible)
+        minimum, targets = qc_targets(eligible)
+        sparse = require_sparse_hold(eligible, doc["lots"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        problems.append(f"QC: {exc}")
+        return {}
+    if len(reviews) != len(rows):
+        problems.append(f"qc.csv: {len(rows) - len(reviews)} dòng chưa chấm, trùng hoặc sai ID/lớp trên file cuối")
+    if len(reviews) < minimum:
+        problems.append(f"qc.csv: {len(reviews)} box đã kiểm, cần ít nhất {minimum}")
+    counts = Counter(r["lot"] for r in reviews)
+    thin = [f"{lot}={counts[lot]}/{targets[lot]}" for lot in LOTS if counts[lot] < targets[lot]]
     if thin:
-        problems.append(f"qc.csv: cần ít nhất 8 box mỗi lô ({', '.join(thin)})")
+        problems.append(f"qc.csv: chưa đủ box đã kiểm ({', '.join(thin)})")
+    if sparse:
+        detail = ", ".join(f"{lot}={n}" for lot, n in sparse.items())
+        print(f"QC: giữ Hold cho lô thiếu box đủ điều kiện ({detail}). Rubric vẫn tính theo ngưỡng đủ mẫu.",
+              file=sys.stderr)
+    if minimum < MIN_QC_TOTAL:
+        print(f"QC: tổng chỉ có {minimum} box đủ điều kiện. Kiểm toàn bộ, điểm QC vẫn theo rubric.",
+              file=sys.stderr)
     decision = out_dir / "decision.md"
-    if decision.is_file() and "seed" not in decision.read_text(encoding="utf-8").lower():
-        problems.append("decision.md: ghi seed đã dùng để rút mẫu QC")
+    seed = r"""seed\(\s*["']""" + re.escape(doc["group"]) + r"""["']\s*\)"""
+    if decision.is_file() and not re.search(seed, decision.read_text(encoding="utf-8")):
+        problems.append("decision.md: ghi seed theo mẫu random.seed(\"MÃ_NHÓM\")")
+    return sparse
+
+
+def check_staged_files(out_dir, checkpoint):
+    try:
+        relative = out_dir.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError as exc:
+        raise ValueError("mốc lock/submit cần --out-dir nằm trong repo Git") from exc
+    paths = ("TEAM.md", "src", relative)
+    if checkpoint == "submit":
+        paths += ("report/team",)
+    changes = git(ROOT, "diff", "--name-only", "-z", "--", *paths)
+    untracked = git(ROOT, "ls-files", "--others", "--exclude-standard", "-z", "--", *paths)
+    tracked = git(ROOT, "ls-files", "-z", "--", *paths)
+    if any(result.returncode for result in (changes, untracked, tracked)):
+        raise ValueError("không so được nội dung đang làm với vùng stage")
+    pending = sorted(set((changes.stdout + untracked.stdout).split("\0")) - {""})
+    if pending:
+        raise ValueError("hãy chạy git add lại sau khi lưu tệp: chưa stage bản hiện tại của " + ", ".join(pending))
+    return set(tracked.stdout.rstrip("\0").split("\0"))
 
 
 def tracked_leaks():
-    try:
-        result = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError):
-        return []
-    return [name for name in result.stdout.splitlines() if FORBIDDEN.search(name)]
+    result = git(ROOT, "ls-files", "--stage", "-z")
+    if result.returncode:
+        raise ValueError("không đọc được danh sách tệp đã stage")
+    for item in result.stdout.split("\0"):
+        if not item:
+            continue
+        mode, name = item.split("\t", 1)
+        if (not mode.startswith("100") or PROTECTED.search(name)
+                or (Path(name).suffix.lower() in {".json", ".csv", ".pdf"} and not PUBLIC_ARTIFACT.fullmatch(name))):
+            yield name
 
 
-def check_submission(out_dir, checkpoint):
+def check_submission(out_dir, checkpoint, data_dir):
     problems = []
+    if checkpoint in {"lock", "submit"}:
+        try:
+            staged_files = check_staged_files(out_dir, checkpoint)
+        except ValueError as exc:
+            return [str(exc)]
     for cp in ORDER[:ORDER.index(checkpoint) + 1]:
         for name in CHECKPOINTS[cp]:
             if not nonempty(out_dir / name):
                 problems.append(f"thiếu hoặc trống {name}")
         if cp == "script":
-            check_batch_report(out_dir, problems)
+            if not nonempty(ROOT / "src" / "batch_checks.py"):
+                problems.append("thiếu hoặc trống src/batch_checks.py")
+            check_batch_report(out_dir, "batch_report.json", problems)
         if cp == "audit":
-            verify_csv(out_dir, "audit_log.csv", template_fields("templates/audit_log.csv"), problems)
-            verify_csv(out_dir, "fix_log.csv", template_fields("templates/fix_log.csv"), problems)
-        if cp == "submit":
+            audit = verify_csv(out_dir, "audit_log.csv", problems)
+            if any(row["opened"] not in {"Y", "N"} or (row["opened"] == "Y" and not row["reviewer"].strip())
+                   for row in audit):
+                problems.append("audit_log.csv: opened là Y hoặc N, lượt Y cần reviewer")
+            verify_csv(out_dir, "fix_log.csv", problems)
+            check_batch_report(out_dir, "batch_report_sau_sua.json", problems)
+        if cp == "lock":
             if len([p for p in out_dir.glob("tickets/TK-*.md") if nonempty(p)]) < 3:
                 problems.append("cần ít nhất 3 tickets/TK-*.md")
-            check_qc(out_dir, problems)
-            check_diagnosis(out_dir, problems)
-            problems.extend(f"không commit dữ liệu hay tệp coach: {name}" for name in tracked_leaks())
+            doc = check_diagnosis(out_dir, problems, warn=checkpoint == "lock")
+            sparse = check_qc(out_dir, data_dir, doc, problems)
+            try:
+                if "TEAM.md" not in staged_files:
+                    raise ValueError("thiếu TEAM.md trong vùng stage")
+                team_members(ROOT)
+            except (OSError, ValueError) as exc:
+                problems.append(str(exc))
+            problems.extend(f"tệp không được đưa lên fork public: {name}" for name in tracked_leaks())
+            if checkpoint == "lock" and (out_dir / "verdict_revised.json").exists():
+                problems.append("verdict_revised.json chỉ tạo sau lock-d25")
+        if cp == "submit":
+            report = ROOT / "report" / "team"
+            if not nonempty(report / "group_report.md"):
+                problems.append("thiếu report/team/group_report.md")
+            check_member_reports(ROOT, staged_files)
+            if doc:
+                revised = read_revision(out_dir / "verdict_revised.json", doc["group"], doc["lots"], sparse) or {}
+                for name, original in doc["lots"].items():
+                    if name in revised:
+                        warn_root_cause("verdict_revised.json", name, revised[name], checkpoint="submit")
+                    elif isinstance(original, dict):
+                        warn_root_cause("diagnosis.json", name, original, checkpoint="submit")
+            check_after_lock(ROOT, "HEAD")
+            # Also compare the proposed staged submission, before it has a commit or tag.
+            tree = git(ROOT, "write-tree")
+            if tree.returncode:
+                raise ValueError("không đọc được nội dung đã stage")
+            check_after_lock(ROOT, tree.stdout.strip(), staged=True)
     return problems
 
 
@@ -150,8 +262,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", choices=ORDER, default="submit")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "ket-qua")
+    parser.add_argument("--data", type=Path, default=ROOT / "data")
     args = parser.parse_args()
-    problems = check_submission(args.out_dir, args.checkpoint)
+    try:
+        problems = check_submission(args.out_dir, args.checkpoint, args.data)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        problems = [str(exc)]
     if problems:
         for issue in problems:
             print(f"✗ {issue}", file=sys.stderr)
