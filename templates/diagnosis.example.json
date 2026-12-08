@@ -5,7 +5,9 @@
       "flag": true,
       "type": "L-Z",
       "scope": "Car",
-      "fix": {"dz": -0.2},
+      "fix": {
+        "dz": -0.2
+      },
       "evidence": "median_base_car -1.52 so với -1.74 (n=31); soi 3 box: cả 3 lơ lửng",
       "verdict": "Release",
       "root_cause": "model",
@@ -23,6 +25,5 @@
       "opened": 5,
       "final_file": ""
     }
-  },
-  "verdict_revised": null
+  }
 }

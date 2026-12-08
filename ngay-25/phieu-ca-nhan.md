@@ -12,3 +12,11 @@
 | Một box tôi định nhận nhưng đã sửa | | | |
 
 Một điều tôi đổi hoặc vẫn còn phân vân sau khi tự đối chiếu:
+
+## Exit ticket
+
+Trả lời ba câu ở cuối báo cáo `report/team/<MSSV>_<HoTen>.md`. Báo cáo nằm trong `submit-d25` của nhóm và dùng cùng hạn nộp URL fork trên LMS.
+
+1. Phân biệt một lỗi hệ thống cấp lô với lỗi một box. Nêu một cờ `L-*` và một số đo đủ để kiểm lại kết luận của bạn.
+2. Sau một phép sửa, bạn dùng bằng chứng nào để giữ hay hoàn tác? Nêu một chỉ số trước và sau sửa cùng một cách kiểm trên box độc lập.
+3. Nếu lô sau sửa chỉ còn bảy box đủ điều kiện QC, nhóm chọn phán quyết gì và ghi ở đâu?

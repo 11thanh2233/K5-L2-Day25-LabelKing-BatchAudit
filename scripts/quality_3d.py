@@ -25,7 +25,7 @@ from pathlib import Path
 import re
 import statistics
 
-from prelabel import EDIT_IOU, FIELDS, area, clip, corners, read_snapshot, yaw_diff
+from prelabel import FIELDS, area, clip, corners, read_snapshot, yaw_diff
 
 FLIP = math.radians(150)  # |yaw error| above this is a heading flip, not a rotation error
 
@@ -129,7 +129,7 @@ def compare(gt_rows, ann_rows, frames, threshold=0.5, mode="bev", max_range=50.0
             if abs(dyaw) > FLIP:
                 bump("heading_flip", g["cls"], lot)
                 kinds.append("heading_flip")
-            if value < EDIT_IOU or a["cls"] != g["cls"] or yaw_diff(a["yaw"], g["yaw"]) > math.radians(30):
+            if value < 0.7 or a["cls"] != g["cls"] or yaw_diff(a["yaw"], g["yaw"]) > math.radians(30):
                 bump("edited", g["cls"], lot)
                 kinds.append("edit")
             for kind in kinds:
@@ -274,7 +274,9 @@ def cmd_fetch_job(args):
         if len(set(names)) != len(names):
             raise ValueError("Task có tên frame trùng nhau")
         frames_path = Path(f"{args.out}.frames.txt")
-        check_outputs([], [args.out, frames_path])
+        lot_output = args.out_lot_json
+        source = json.loads(args.from_lot.read_text(encoding="utf-8")) if args.from_lot else None
+        check_outputs([args.from_lot] if source else [], [args.out, frames_path] + ([lot_output] if lot_output else []))
         job_meta = job.get_meta()
         # shape.frame and job start/stop are task-relative indices into meta.frames; a GT job's
         # included_frames are source frame numbers: rel = (source - start_frame) / step
@@ -287,25 +289,46 @@ def cmd_fetch_job(args):
         covered = [f for f in covered if f not in dropped]
         if any(not 0 <= f < len(names) for f in covered):
             raise ValueError("Chỉ số frame của job nằm ngoài task; kiểm tra start_frame/frame_filter")
-        labels = {label.id: label.name for label in task.get_labels()}
+        task_labels = {label.id: label for label in task.get_labels()}
+        if source and set(names[f] for f in covered) != set(source["frames"]):
+            raise ValueError("Job cần chứa đầy đủ frame của đúng lô, kể cả frame không còn box")
+        lot_frames = {names[f]: [] for f in covered}
         annotation = job.get_annotations()
         if annotation.tracks:
             raise ValueError("Job có track; cần cuboid ở chế độ Shape")
         keep = set(covered)
         rows = []
         for shape in annotation.shapes:
-            if shape.type.value != "cuboid" or len(shape.points) != 16:
-                continue
             if shape.frame not in keep:
-                continue  # deleted or out-of-job frame: CVAT keeps its shapes, the snapshot must not
+                continue  # CVAT keeps shapes on deleted or out-of-job frames.
+            if shape.type.value != "cuboid" or len(shape.points) != 16:
+                if source:
+                    raise ValueError(f"shape {shape.id}: file lô chỉ hỗ trợ cuboid 3D")
+                continue
             x, y, z, roll, pitch, yaw, length, width, height = shape.points[:9]
             if abs(roll) > 1e-6 or abs(pitch) > 1e-6:
                 raise ValueError(f"shape {shape.id}: cuboid nghiêng (roll/pitch khác 0); snapshot chỉ hỗ trợ hộp đứng")
             nums = (x, y, z, yaw, length, width, height)
             if not all(math.isfinite(v) for v in nums) or min(length, width, height) <= 0:
                 raise ValueError(f"shape {shape.id}: số không hữu hạn hoặc kích thước <= 0")
-            rows.append((names[shape.frame], shape.id, labels[shape.label_id], x, y, z,
+            name = names[shape.frame]
+            label = task_labels[shape.label_id]
+            rows.append((name, shape.id, label.name, x, y, z,
                          length, width, height, yaw % math.tau, int(shape.occluded)))
+            if source:
+                spec = {item.id: item.name for item in (getattr(label, "attributes", None) or [])}
+                attrs = {spec.get(item.spec_id): item.value for item in (getattr(shape, "attributes", None) or [])}
+                score = attrs.get("pp_score", "").strip()
+                box = dict(x=x, y=y, z=z, length=length, width=width, height=height, yaw=yaw % math.tau,
+                           label=label.name, score=float(score) if score else None,
+                           pp_id=attrs.get("pp_id", "").strip() or f"CVAT-{shape.id}",
+                           warn=attrs.get("warn", "").strip(), occluded=bool(shape.occluded))
+                lot_frames[name].append((shape.id, box))
+    if source:
+        with lot_output.open("x", encoding="utf-8") as handle:
+            json.dump({"meta": source.get("meta", {}), "frames": {
+                frame: [box for _, box in sorted(boxes)] for frame, boxes in lot_frames.items()
+            }}, handle, ensure_ascii=False, indent=2)
     with args.out.open("x", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(FIELDS)
@@ -349,8 +372,12 @@ def main():
     f.add_argument("--user", required=True)
     f.add_argument("--job", type=int, required=True)
     f.add_argument("--out", type=Path, required=True)
+    f.add_argument("--from-lot", type=Path, help="JSON gốc để kiểm danh sách frame của job")
+    f.add_argument("--out-lot-json", type=Path, help="xuất file lo<n>_fixed.json")
     f.set_defaults(run=cmd_fetch_job)
     args = parser.parse_args()
+    if args.cmd == "fetch-job" and bool(args.from_lot) != bool(args.out_lot_json):
+        parser.error("--from-lot và --out-lot-json phải dùng cùng nhau")
     if args.cmd == "compare":
         check_numbers(parser, args)
     if getattr(args, "max_range", None) == 0:

@@ -1,4 +1,4 @@
-# Kế hoạch kiểm · Nhóm <mã> · commit: <hash> · giờ khóa: <hh:mm>
+# Kế hoạch kiểm · Nhóm <mã>
 
 ## 1. Giả thuyết (≥ 3, mỗi giả thuyết có cách bác bỏ)
 
@@ -11,19 +11,19 @@
 | Chỉ số | Theo lớp | So với | Ngưỡng cờ |
 |---|---|---|---|
 | Trung vị đáy hộp (z − h/2) | Car, Truck, … | đáy tham chiếu trong README | |
-| | | | |
+| | | | | |
 
 ## 3. Ngân sách 40 lượt soi box
 
-| Lô | Lượt 2 | Lượt 3 | Dự phòng | Tổng |
-|---|---:|---:|---:|---:|
-| lo1 | | | | |
-| lo2 | | | | |
-| lo3 | | | | |
-| lo4 | | | | |
-| lo5 | | | | |
-| lo6 | | | | |
-| **Cộng** | | | | **40** |
+| Lô | T1 đã mở | Lượt 2 | Lượt 3 | Dự phòng | Tổng |
+|---|---:|---:|---:|---:|---:|
+| lo1 | | | | | |
+| lo2 | | | | | |
+| lo3 | | | | | |
+| lo4 | | | | | |
+| lo5 | | | | | |
+| lo6 | | | | | |
+| **Cộng** | | | | | **40** |
 
 Cách rút box: <vd: 3 box bị cờ nặng nhất + 2 box ngẫu nhiên có seed mỗi lô>
 

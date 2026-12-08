@@ -1,0 +1,10 @@
+{
+  "group": "N03",
+  "lots": {
+    "lo1": {
+      "verdict": "Hold",
+      "root_cause": "model",
+      "evidence": "Sau phản biện nhận ra mẫu chỉ có 2 Cyclist trong 8 box. Cần kiểm thêm Cyclist nhận cờ."
+    }
+  }
+}

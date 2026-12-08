@@ -7,7 +7,7 @@
   <img alt="240 phút" src="https://img.shields.io/badge/Bu%E1%BB%95i-240%20ph%C3%BAt-2f8f5b?style=flat-square">
 </p>
 
-<h3 align="center">Sáu lô pre-label, mỗi lô có hàng trăm hộp, mà nhóm chỉ được mở 40 hộp.<br><em>Bạn chọn mở hộp nào để biết lô nào hỏng cả loạt?</em></h3>
+<h3 align="center">Sáu lô pre-label, mỗi lô có hàng trăm hộp, mà nhóm có 40 lượt soi để chẩn đoán.<br><em>Bạn chọn mở hộp nào để biết lô nào hỏng cả loạt?</em></h3>
 
 ---
 
@@ -32,7 +32,7 @@ Day 14 bạn tạo pre-label bằng PointPillars. Day 24 bạn sửa từng hộ
 
 ## Chuẩn bị
 
-1. **Fork và clone.** Một bạn fork repo này và thêm các bạn cùng nhóm làm collaborator. Cả nhóm dùng chung fork đó. Mỗi người clone fork, mở terminal ở thư mục repo rồi chạy:
+1. **Fork và clone.** Một bạn tạo fork public theo [quy ước tên repo](SUBMISSION.md) và thêm các bạn cùng nhóm làm collaborator. Mỗi người clone fork, mở terminal ở thư mục repo rồi tạo venv bằng `python -m venv .venv` và chọn Python của venv trong terminal. Dùng `.venv\Scripts\Activate.ps1` với PowerShell hoặc `source .venv/bin/activate` với Bash, rồi chạy:
 
    ```sh
    python -m pip install -r requirements.txt
@@ -45,7 +45,9 @@ Day 14 bạn tạo pre-label bằng PointPillars. Day 24 bạn sửa từng hộ
    python check_setup.py --data data --cvat-url http://localhost:8080
    ```
 
-   Chia 6 lô cho máy các thành viên theo [RULES](RULES.md). Một lô chỉ nằm trên một máy.
+   Lab mặc định CVAT và SDK cùng nhánh 2.83. Nếu server là bản 2.x mới hơn, cài SDK cùng major/minor theo dòng lệnh mà `check_setup.py` in ra. Máy giữ gói đầy đủ kiểm cả sáu lô trước khi chia. Sau khi chia, mỗi máy có thể kiểm lô được giao bằng `--lots lo1 lo2` (thay tên lô cho đúng). Bật CVAT và cài phụ thuộc trước giờ lab.
+
+   Mỗi lô có một máy giữ task CVAT gốc. Máy chạy script và rút mẫu QC giữ một bản dữ liệu đủ sáu lô. Chia lượt theo [RULES](RULES.md).
 
 3. **Tạo task và đẩy pre-label.** Trên máy giữ lô, mỗi lô một task 3D tên `D25-<NHOM>-lo<n>` (ví dụ `D25-N3-lo2`). Ở bước tạo task, mở tab **Raw** của phần nhãn, dán [`templates/cvat_labels.json`](templates/cvat_labels.json) (5 lớp cuboid, thuộc tính `pp_id`, `pp_score`, `warn`), rồi tải `data/lo<n>/cvat.zip` lên. Sau đó đẩy pre-label vào task trống:
 
@@ -55,7 +57,7 @@ Day 14 bạn tạo pre-label bằng PointPillars. Day 24 bạn sửa từng hộ
 
    Mật khẩu CVAT nhập qua biến `CVAT_PASSWORD` hoặc lời nhắc của script, không ghi vào tệp. `pp_id`, `score`, `warn` của từng hộp hiện ở thuộc tính `pp_id`, `pp_score`, `warn`; hộp có `score` rỗng thì ô `pp_score` để trống. CVAT 2.83 hiện 7 ảnh camera cạnh đám mây điểm để xem đầu xe và vật bị che. CVAT từ 2.84 chiếu được cuboid lên ảnh nếu task có calibration; phần này không bắt buộc.
 
-4. Điền [TEAM](TEAM.md): mã nhóm, bí danh, vai và bảng chuyền lô qua ba lượt.
+4. Điền [TEAM](TEAM.md): mã nhóm, danh sách thành viên kèm MSSV, mã vai và bảng chuyền lô qua ba lượt.
 
 ## Lịch buổi thực hành · 240 phút
 
@@ -74,11 +76,11 @@ flowchart LR
 | 14:00–14:10 | Nhận lô và chia vai | 6 task CVAT có pre-label, TEAM.md |
 | 14:10–14:40 | T1 · Đường cơ sở trên 1 frame Day 24 | `prelabel_report.md` |
 | 14:40–15:00 | T2 · Kế hoạch và ngân sách | `audit_plan.md` đã push, tổng ngân sách 40 |
-| 15:00–15:50 | T3 · Sprint script cấp lô | `batch_checks.py`, `batch_report.json`, `script_note.md` |
+| 15:00–15:50 | T3 · Sprint script cấp lô | `src/batch_checks.py`, `batch_report.json`, `script_note.md` |
 | 15:50–16:45 | T4 · Ba lượt: chạy script, soi và sửa, kiểm lại | `audit_log.csv`, `fix_log.csv`, `lo<n>_fixed.json` |
 | 16:45–17:10 | T5 · Hồ sơ lỗi model | `model_defect_report.md`, ≥ 3 phiếu |
 | 17:10–17:25 | T6 · Phán quyết và QC, tag `lock-d25` | `qc.csv`, `decision.md`, `diagnosis.json` |
-| 17:25–18:00 | T7–T8 · Mở hồ sơ, phản biện, exit ticket | `present.pdf`, phiếu cá nhân |
+| 17:25–18:00 | T7–T8 · Mở hồ sơ, phản biện, exit ticket | Slide, báo cáo và bản sửa phán quyết nếu có, rồi tag `submit-d25` |
 
 ## Làm lab · Mở đúng công cụ ở từng chặng
 
@@ -86,14 +88,14 @@ flowchart LR
 | --- | --- |
 | Đo công sửa pre-label | [Lệnh T1](ngay-25/lab-25.md#t1--đường-cơ-sở-pre-label-14101440), `scripts/prelabel.py to-csv` và `cost`, `scripts/quality_3d.py fetch-job`, [mẫu báo cáo](templates/prelabel_report.md) |
 | Lập kế hoạch kiểm | [Lệnh T2](ngay-25/lab-25.md#t2--kế-hoạch-và-ngân-sách-14401500), [mẫu kế hoạch](templates/audit_plan.md) |
-| Đo cả lô | [Lệnh T3](ngay-25/lab-25.md#t3--sprint-script-cấp-lô-15001550), [starter](scripts/batch_checks_starter.py), [mẫu ghi chú script](templates/script_note.md) |
+| Đo cả lô | [Lệnh T3](ngay-25/lab-25.md#t3--sprint-script-cấp-lô-15001550), [starter](src/batch_checks.py), [mẫu ghi chú script](templates/script_note.md) |
 | Soi, sửa cả lô, kiểm lại | [Lệnh T4](ngay-25/lab-25.md#t4--ba-lượt-soi-và-sửa-15501645), `scripts/fix_lot.py`, `scripts/audit_report.py`, [mẫu nhật ký](templates/audit_log.csv), [mẫu nhật ký sửa](templates/fix_log.csv) |
 | Báo lỗi cho đội model | [mẫu hồ sơ](templates/model_defect_report.md), [mẫu phiếu](templates/ticket.md) |
 | Rút mẫu QC và ra phán quyết | `scripts/qc_sample.py`, [mẫu QC](templates/qc.csv), [mẫu phán quyết](templates/decision.md), [mẫu diagnosis.json](templates/diagnosis.example.json) |
 | Soát đủ tệp | `python -m labkit --checkpoint plan`, `script`, `audit` hoặc `submit` |
 
 > [!IMPORTANT]
-> Ngân sách là **40 lượt mở hộp** trong CVAT cho cả nhóm, gộp T3 và T4, kể cả hộp của lô thật mở trong T1. Mỗi lượt mở là một dòng `opened=Y` trong `audit_log.csv`. Chạy script và rút mẫu QC ở T6 không tốn lượt. Kế hoạch đổi sau 15:00 thì ghi dòng "thay đổi" kèm giờ và lý do.
+> Ngân sách là **40 lượt mở hộp** trong CVAT cho cả nhóm, gộp T3 và T4, kể cả hộp của lô thật mở trong T1. Mỗi lượt mở là một dòng `opened=Y` trong `audit_log.csv`. Chạy script không tốn lượt. QC sau sửa là một mẫu kiểm riêng, gồm ít nhất 60 box đã kiểm và ít nhất 8 mỗi lô. Lượt QC T6 nằm ngoài ngân sách chẩn đoán. Nếu file cuối thiếu box đủ điều kiện, làm theo [quy tắc lô thưa](ngay-25/lab-25.md#t6--phán-quyết-và-qc-17101725). Kế hoạch đổi sau 15:00 thì ghi dòng "thay đổi" kèm giờ và lý do.
 
 ## Số tham chiếu
 
@@ -134,7 +136,7 @@ Phán quyết dành cho lô **sau khi bạn sửa**, tức file trong `final_fil
 
 [Rubric](RUBRIC.md) chia 100 điểm cho kế hoạch, script, chẩn đoán từng lô, sửa, hồ sơ lỗi model, phán quyết và QC, phản biện và exit ticket. Báo lỗi cả lô ở lô không có lỗi đó bị trừ điểm, nên mỗi cờ cần bằng chứng.
 
-Lúc 17:25, chạy `python -m labkit --checkpoint submit`, commit `ket-qua/`, tạo và push tag `lock-d25`. Mỗi thành viên nộp link fork lên LMS. Danh sách tệp ở [SUBMISSION](SUBMISSION.md). Không commit dữ liệu trong file zip của coach (BIN/PCD, ảnh camera, calib, pre-label gốc) hay ảnh BEV.
+Lúc 17:25, khóa hồ sơ T1–T6 bằng `lock-d25`. Sau phản biện, bổ sung slide, báo cáo và bản sửa phán quyết nếu có rồi push `submit-d25`. Mỗi thành viên tự nộp URL fork public lên LMS. Xem lệnh, cấu trúc và hạn nộp trong [SUBMISSION](SUBMISSION.md).
 
 ## Bản đồ repo
 
@@ -144,12 +146,19 @@ Lúc 17:25, chạy `python -m labkit --checkpoint submit`, commit `ket-qua/`, t�
 | [`docs/lab/`](docs/lab/) | Đồng hồ buổi lab |
 | [`scripts/prelabel.py`](scripts/prelabel.py) | Đẩy pre-label vào CVAT, chuyển sang snapshot, đo công sửa |
 | [`scripts/quality_3d.py`](scripts/quality_3d.py) | Xuất một job CVAT ra snapshot, so hai snapshot |
-| [`scripts/batch_checks_starter.py`](scripts/batch_checks_starter.py) | Starter luật hộp và luật cấp lô |
+| [`src/batch_checks.py`](src/batch_checks.py) | Starter luật hộp và luật cấp lô |
 | [`scripts/fix_lot.py`](scripts/fix_lot.py) | Sửa cả lô bằng dịch, xoay, co giãn, xóa hộp |
 | [`scripts/qc_sample.py`](scripts/qc_sample.py) | Rút mẫu QC theo seed nhóm và tóm tắt kết quả |
 | [`scripts/audit_report.py`](scripts/audit_report.py) | Đếm lượt soi, mã lỗi và ngân sách từ nhật ký |
 | [`labkit/`](labkit/), [`check_setup.py`](check_setup.py) | Tự kiểm môi trường và hồ sơ theo chặng |
 | [`templates/`](templates/) | Mẫu kế hoạch, nhật ký, báo cáo, phiếu lỗi, phán quyết, nhãn CVAT |
 | [`RULES.md`](RULES.md), [`TEAM.md`](TEAM.md), [`RUBRIC.md`](RUBRIC.md), [`CHECKPOINTS.md`](CHECKPOINTS.md), [`SUBMISSION.md`](SUBMISSION.md) | Quy định, chia vai, cách chấm, mốc tự kiểm, nộp bài |
-| `ket-qua/` | Hồ sơ làm bài, commit lên fork để nộp |
+| `src/`, `report/team/` | Code nhóm viết, báo cáo nhóm và từng thành viên |
+| `ket-qua/` | Hồ sơ bằng chứng T1–T8, commit lên fork để nộp |
 | `data/`, `local/` | Dữ liệu từ zip và bản nháp riêng, không commit |
+
+## Góp ý bài lab
+
+Chọn **L3 · Day25** trên form K5. Để trống Track nếu lớp học lab chung theo phân công của Coach.
+
+[Góp ý bài lab](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform)
