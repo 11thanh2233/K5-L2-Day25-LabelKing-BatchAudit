@@ -17,6 +17,9 @@ from .qc_contract import (
 
 ROOT = Path(__file__).resolve().parents[1]
 LOT_TYPES = {"L-YAW", "L-SIZE", "L-Z", "L-XY", "L-OTHER", "L-NONE"}
+# Allow the exact public diagram shipped with the starter, not replacement image data.
+STARTER_DIAGRAM = "docs/assets/vf_axes_kitti.jpg"
+STARTER_DIAGRAM_BLOB = "9967c88daa81efd4e6de975e45f9f9ed2e40038a"
 PROTECTED = re.compile(
     r"(^|/)(?:data|gold|local|coach_data)(?:/|$)|(^|/)\.env(?:\.|$)|"
     r"(^|/)(?:prelabel|calib)\.json$|(^|/)coach_|manifest|\.((?:bin|pcd|jpe?g|png|zip|xml|enc))$",
@@ -195,7 +198,10 @@ def tracked_leaks():
     for item in result.stdout.split("\0"):
         if not item:
             continue
-        mode, name = item.split("\t", 1)
+        metadata, name = item.split("\t", 1)
+        mode, blob, stage = metadata.split()
+        if name == STARTER_DIAGRAM and mode == "100644" and blob == STARTER_DIAGRAM_BLOB and stage == "0":
+            continue
         if (not mode.startswith("100") or PROTECTED.search(name)
                 or (Path(name).suffix.lower() in {".json", ".csv", ".pdf"} and not PUBLIC_ARTIFACT.fullmatch(name))):
             yield name

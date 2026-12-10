@@ -24,6 +24,21 @@ class FinalSubmissionTest(unittest.TestCase):
     def git(self, *args):
         return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
 
+    def test_original_starter_diagram_is_allowed_but_other_images_are_blocked(self):
+        diagram = Path("docs/assets/vf_axes_kitti.jpg")
+        target = self.root / diagram
+        target.parent.mkdir(parents=True)
+        target.write_bytes((check.ROOT / diagram).read_bytes())
+        other = target.with_name("camera.jpg")
+        other.write_bytes(b"fixture camera image")
+        self.git("add", "-f", ".")
+        with patch.object(check, "ROOT", self.root):
+            self.assertEqual(list(check.tracked_leaks()), ["docs/assets/camera.jpg"])
+
+            target.write_bytes(other.read_bytes())
+            self.git("add", "-f", diagram.as_posix())
+            self.assertEqual(set(check.tracked_leaks()), {"docs/assets/camera.jpg", diagram.as_posix()})
+
     def test_staged_content_checked_before_milestone(self):
         ket = self.root / "ket-qua"
         ket.mkdir()

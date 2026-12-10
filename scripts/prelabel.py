@@ -161,11 +161,14 @@ def push_boxes(path):
     return out
 
 
-def push_into(task, prelabel):
+def push_into(task, boxes, *, task_name=None):
     from cvat_sdk import models
 
-    boxes = push_boxes(prelabel)
-    if task.get_annotations().shapes:
+    annotations = task.get_annotations()
+    if annotations.shapes or annotations.tracks or annotations.tags:
+        if task_name is not None:
+            print(f"{task_name}: task {task.id} đã có annotation, giữ nguyên.")
+            return
         raise ValueError("Task đã có hộp. Pre-label chỉ đẩy vào task trống để không ghi đè bài làm.")
     meta = task.get_meta()
     # annotation frame numbers are task-relative indices into meta.frames, not source numbers
@@ -174,6 +177,9 @@ def push_into(task, prelabel):
     shapes, skipped, with_attrs = [], 0, 0
     for b in boxes:
         if b["frame"] not in index or b["cls"] not in labels:
+            if task_name is not None:
+                raise ValueError(f"{task_name}: task {task.id} thiếu frame {b['frame']} hoặc nhãn {b['cls']}. "
+                                 "Kiểm tra đúng lô và bộ nhãn trước khi đẩy pre-label.")
             skipped += 1
             continue
         label = labels[b["cls"]]
@@ -185,7 +191,8 @@ def push_into(task, prelabel):
         points = [b["x"], b["y"], b["z"], 0.0, 0.0, b["yaw"], b["l"], b["w"], b["h"]] + [0.0] * 7
         shapes.append(models.LabeledShapeRequest(type="cuboid", frame=index[b["frame"]], label_id=label.id,
                                                  points=points, attributes=attributes, occluded=b["occluded"] == "1"))
-    task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
+    if shapes:
+        task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
     print(f"Đã đẩy {len(shapes)} cuboid ({with_attrs} có thuộc tính {'/'.join(PUSH_ATTRS)}); "
           f"bỏ qua {skipped} (frame hoặc lớp không có trong task)")
     if boxes and not with_attrs and any(b["attrs"] for b in boxes):
@@ -200,35 +207,48 @@ def cvat_client(args):
 
 
 def cmd_push(args):
-    push_boxes(args.prelabel)  # fail on a bad file before asking for the password
+    boxes = push_boxes(args.prelabel)  # fail on a bad file before asking for the password
     with cvat_client(args) as client:
-        push_into(client.tasks.retrieve(args.task), args.prelabel)
+        push_into(client.tasks.retrieve(args.task), boxes)
 
 
 def cmd_create(args):
     """One CVAT task per lot from the shared package: name D25-<NHOM>-lo<n>, labels, cvat.zip, pre-labels."""
     labels = json.loads((ROOT / "templates" / "cvat_labels.json").read_text(encoding="utf-8"))
-    lots = args.lot or list(range(1, 7))
-    for n in lots:
-        lot = args.data / f"lo{n}"
-        for need in ("cvat.zip", "prelabel.json"):
-            if not (lot / need).is_file():
-                raise ValueError(f"Thiếu {lot / need}. Mở gói trước: python -m labkit.vault unlock d25-lots.enc --out {args.data}")
-        push_boxes(lot / "prelabel.json")
     group = args.group.strip().upper()
     if not group or not group.replace("-", "").isalnum():
         raise ValueError("--group chỉ gồm chữ, số, dấu gạch ngang, ví dụ N07")
+    lots = {}
+    for n in dict.fromkeys(args.lot or range(1, 7)):
+        name, lot = f"D25-{group}-lo{n}", args.data / f"lo{n}"
+        for need in ("cvat.zip", "prelabel.json"):
+            if not (lot / need).is_file():
+                raise ValueError(f"Thiếu {lot / need}. Mở gói trước: python -m labkit.vault unlock d25-lots.enc --out {args.data}")
+        lots[name] = (lot / "cvat.zip", push_boxes(lot / "prelabel.json"))
     with cvat_client(args) as client:
-        existing = {t.name for t in client.tasks.list()}
-        for n in lots:
-            name = f"D25-{group}-lo{n}"
-            if name in existing:
-                print(f"{name}: đã có, bỏ qua (xoá task cũ trên CVAT nếu muốn tạo lại)")
-                continue
-            task = client.tasks.create_from_data(spec={"name": name, "labels": labels},
-                                                 resources=[str(args.data / f"lo{n}" / "cvat.zip")])
-            print(f"{name}: task {task.id}")
-            push_into(task, args.data / f"lo{n}" / "prelabel.json")
+        existing = {name: [] for name in lots}
+        for task in client.tasks.list():
+            if task.name in existing:
+                existing[task.name].append(task.id)
+        for name, ids in existing.items():
+            if len(ids) > 1:
+                task_ids = ", ".join(map(str, sorted(ids)))
+                raise ValueError(f"{name}: có nhiều task cùng tên (ID {task_ids}). "
+                                 "Kiểm tra trong CVAT và đổi tên task dư trước khi chạy lại.")
+        for name, (archive, boxes) in lots.items():
+            resources = [str(archive)]
+            if existing[name]:
+                task = client.tasks.retrieve(existing[name][0])
+                print(f"{name}: dùng lại task {task.id}.")
+                # CVAT can omit size entirely until the task has frame data.
+                if not getattr(task, "size", 0):
+                    task.upload_data(resources)
+                    task.fetch()
+            else:
+                task = client.tasks.create_from_data(spec={"name": name, "labels": labels},
+                                                     resources=resources)
+                print(f"{name}: đã tạo task {task.id}.")
+            push_into(task, boxes, task_name=name)
 
 
 def cmd_cost(args):

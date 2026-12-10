@@ -27,8 +27,8 @@ def _state():
     return Path(os.environ["FAKE_CVAT_STATE"])
 
 
-def _rows():
-    return json.loads(_state().read_text()) if _state().exists() else []
+def _rows(path):
+    return json.loads(path.read_text()) if path.exists() else []
 
 
 def _labels():
@@ -40,32 +40,45 @@ def _labels():
     return labels
 
 
-def _annotations():
+def _annotations(path):
     shapes = [NS(id=n, type=NS(value=r["type"]), frame=r["frame"], label_id=r["label_id"],
-                 points=r["points"], occluded=False) for n, r in enumerate(_rows(), 1)]
+                 points=r["points"], occluded=False) for n, r in enumerate(_rows(path), 1)]
     return NS(shapes=shapes, tracks=[], tags=[])
 
 
 class _Task:
-    id = 1
+    def __init__(self, task_id=1, record=None):
+        self.id = task_id
+        self.state = _state() if record is None else _state().with_name(f"task{task_id}.json")
+        if record is None or record["resources"]:
+            self.size = len(FRAMES)
+
+    def upload_data(self, resources):
+        path, tasks = _created()
+        tasks[self.id - 1]["resources"] = [str(r) for r in resources]
+        path.write_text(json.dumps(tasks))
+
+    def fetch(self):
+        self.size = len(FRAMES) if _created()[1][self.id - 1]["resources"] else 0
 
     def get_meta(self):
-        return NS(start_frame=START_FRAME, frame_filter=f"step={STEP}", size=len(FRAMES),
-                  frames=[NS(name=n) for n in FRAMES])
+        size = getattr(self, "size", 0)
+        return NS(start_frame=START_FRAME, frame_filter=f"step={STEP}", size=size,
+                  frames=[NS(name=n) for n in FRAMES[:size]])
 
     def get_labels(self):
         return _labels()
 
     def get_annotations(self):
-        return _annotations()
+        return _annotations(self.state)
 
     def update_annotations(self, data):
-        rows = _rows()
+        rows = _rows(self.state)
         for s in data.shapes:
             if 0 <= s.frame < len(FRAMES):
                 rows.append(dict(type=s.type, frame=s.frame, label_id=s.label_id, points=s.points,
                                  attributes=[vars(a) for a in s.attributes]))
-        _state().write_text(json.dumps(rows))
+        self.state.write_text(json.dumps(rows))
 
 
 class _Job:
@@ -82,7 +95,7 @@ class _Job:
         return self._meta
 
     def get_annotations(self):
-        return _annotations()
+        return _annotations(_state())
 
 
 def _created():
@@ -94,22 +107,24 @@ def _list_tasks():
     return [NS(name=t["name"], id=n) for n, t in enumerate(_created()[1], 1)]
 
 
+def _retrieve_task(task_id):
+    tasks = _created()[1]
+    return _Task(task_id, tasks[task_id - 1] if tasks else None)
+
+
 def _create_from_data(spec, resources, **kw):
     """Record the created task; each new task gets its own empty shape file."""
     path, tasks = _created()
     tasks.append({"name": spec["name"], "labels": [label["name"] for label in spec["labels"]],
                   "resources": [str(r) for r in resources]})
     path.write_text(json.dumps(tasks))
-    os.environ["FAKE_CVAT_STATE"] = str(_state().with_name(f"task{len(tasks)}.json"))
-    task = _Task()
-    task.id = len(tasks)
-    return task
+    return _retrieve_task(len(tasks))
 
 
 @contextmanager
 def make_client(host, credentials):
     os.environ.setdefault("FAKE_CVAT_REGISTRY", str(_state().with_suffix(".tasks.json")))
-    yield NS(tasks=NS(retrieve=lambda task_id: _Task(), list=_list_tasks, create_from_data=_create_from_data),
+    yield NS(tasks=NS(retrieve=_retrieve_task, list=_list_tasks, create_from_data=_create_from_data),
              jobs=NS(retrieve=_Job))
 
 

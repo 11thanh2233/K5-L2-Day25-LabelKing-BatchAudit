@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts"
 
@@ -141,7 +143,7 @@ def test_create_makes_one_named_task_per_lot_and_pushes_prelabels(tmp_path):
     tasks = json.loads(state.with_suffix(".tasks.json").read_text())
     assert [t["name"] for t in tasks] == [f"D25-N07-lo{n}" for n in range(1, 7)]
     assert tasks[0]["labels"] == ["Car", "Truck", "Bus", "Cyclist", "Pedestrian"]
-    assert tasks[2]["resources"][0].endswith("lo3/cvat.zip")
+    assert Path(tasks[2]["resources"][0]) == tmp_path / "data" / "lo3" / "cvat.zip"
     shapes = json.loads((tmp_path / "task3.json").read_text())
     assert len(shapes) == 1 and shapes[0]["frame"] == 1
 
@@ -155,6 +157,57 @@ def test_create_skips_existing_task_instead_of_duplicating(tmp_path):
     assert "đã có" in res.stdout
     names = [t["name"] for t in json.loads(state.with_suffix(".tasks.json").read_text())]
     assert names == ["D25-N07-lo2", "D25-N07-lo4"]
+    assert len(json.loads((tmp_path / "task1.json").read_text())) == 1
+
+
+def test_create_ignores_repeated_lot_arguments(tmp_path):
+    state, env = env_for(tmp_path)
+    make_lots(tmp_path / "data")
+    res = create(tmp_path, "--lot", "3", "--lot", "1", "--lot", "3", env=env)
+    assert res.returncode == 0, res.stderr
+    tasks = json.loads(state.with_suffix(".tasks.json").read_text())
+    assert [t["name"] for t in tasks] == ["D25-N07-lo3", "D25-N07-lo1"]
+
+
+@pytest.mark.parametrize("has_frames", [True, False])
+def test_create_recovers_existing_empty_task_in_place(tmp_path, has_frames):
+    state, env = env_for(tmp_path)
+    data = tmp_path / "data"
+    make_lots(data)
+    registry = state.with_suffix(".tasks.json")
+    resource = str(data / "lo2" / "cvat.zip")
+    existing = dict(name="D25-N07-lo2", resources=[resource] if has_frames else [])
+    registry.write_text(json.dumps([existing]))
+    res = create(tmp_path, "--lot", "2", env=env)
+    assert res.returncode == 0, res.stderr
+    assert json.loads(registry.read_text()) == [dict(existing, resources=[resource])]
+    shapes = json.loads((tmp_path / "task1.json").read_text())
+    assert len(shapes) == 1 and shapes[0]["frame"] == 1
+
+
+def test_create_reports_existing_duplicate_names_before_writing(tmp_path):
+    state, env = env_for(tmp_path)
+    make_lots(tmp_path / "data")
+    registry = state.with_suffix(".tasks.json")
+    duplicates = [dict(name="D25-N07-lo2", resources=["existing.zip"])] * 2
+    registry.write_text(json.dumps(duplicates))
+    res = create(tmp_path, "--lot", "1", "--lot", "2", env=env)
+    assert res.returncode == 2 and "D25-N07-lo2" in res.stderr and "1, 2" in res.stderr
+    assert json.loads(registry.read_text()) == duplicates
+    assert not (tmp_path / "task1.json").exists()
+
+
+def test_create_rejects_incompatible_empty_task_without_partial_upload(tmp_path):
+    state, env = env_for(tmp_path)
+    data = tmp_path / "data"
+    make_lots(data, [2])
+    prelabel = data / "lo2" / "prelabel.json"
+    prelabel.write_text(json.dumps({"frames": {"s01f12": [box()], "s01f99": [box()]}}))
+    registry = state.with_suffix(".tasks.json")
+    registry.write_text(json.dumps([dict(name="D25-N07-lo2", resources=["existing.zip"])]))
+    res = create(tmp_path, "--lot", "2", env=env)
+    assert res.returncode == 2 and "D25-N07-lo2" in res.stderr and "s01f99" in res.stderr
+    assert not (tmp_path / "task1.json").exists()
 
 
 def test_create_before_unlock_points_to_vault(tmp_path):

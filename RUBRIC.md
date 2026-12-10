@@ -20,7 +20,7 @@ Tổng 100 điểm, chấm theo nhóm. Coach có thể cộng hoặc trừ đi�
 | còn hỏng | −1,5 | +0,75 | +1,5 |
 | tốt | +1,5 | +0,75 | 0 |
 
-Lô đã sửa tốt mà ghi Rework được 0 điểm. Hold hoặc Rework mà thiếu hoặc sai `root_cause` chỉ được nửa điểm ô đó; `labkit` cảnh báo nhưng vẫn cho khóa và nộp.
+Lô đã sửa tốt mà ghi Rework được 0 điểm. Ở `lock-d25`, `labkit` chỉ cảnh báo nếu Hold hoặc Rework thiếu hoặc sai `root_cause`. Coach tính điểm theo phán quyết cuối ở `submit-d25`. Nếu lô có trong `ket-qua/verdict_revised.json`, dùng mục sửa của lô đó, gồm cả `root_cause`. Các lô còn lại dùng `ket-qua/diagnosis.json`. Hold hoặc Rework cuối thiếu hoặc sai `root_cause` nhận nửa số điểm quyết định lô mà phán quyết đó đạt được.
 
 Đổi quyết định sau phản biện bằng `verdict_revised.json` (đổi được nhiều lô), trừ 1 điểm ở mục Quyết định và QC. Điểm giải thích giữ hay đổi chấm riêng ở mục Phản biện. Quyết định ban đầu lấy ở `lock-d25`; slide và bản sửa chấm ở `submit-d25`. Box mở trong T1 thuộc 6 lô tính vào ngân sách 40.
 

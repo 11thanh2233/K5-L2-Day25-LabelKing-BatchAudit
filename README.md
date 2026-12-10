@@ -53,10 +53,18 @@ Lỗi lẻ xuất hiện ở model nào cũng có. Ghi vào phiếu lỗi, đừ
    python check_setup.py
    ```
 
-2. **Bật CVAT và tải gói lô.** Dùng CVAT cài trên máy từ Day 12–13 (`http://localhost:8080`); lớp không có server chung. Máy không chạy được Docker thì ngồi cặp. Cả lớp dùng **một gói chung** gồm 6 lô: tải `d25-lots.enc` (164 MB) từ [Release `d25-lots-v1`](https://github.com/VinUni-AI20k/K5-L23-Day25-Batch-Audit-Student/releases/tag/d25-lots-v1) của repo gốc (fork của nhóm không có file này) về thư mục repo, bằng trình duyệt hoặc lệnh:
+2. **Bật CVAT và tải gói lô.** Dùng CVAT cài trên máy từ Day 12–13 (`http://localhost:8080`); lớp không có server chung. Máy không chạy được Docker thì ngồi cặp. Cả lớp dùng **một gói chung** gồm 6 lô. Tải `d25-lots.enc` (164 MB) từ [Release `d25-lots-v1`](https://github.com/VinUni-AI20k/K5-L23-Day25-Batch-Audit-Student/releases/tag/d25-lots-v1) của repo gốc về thư mục repo của nhóm. Bạn có thể tải bằng trình duyệt hoặc chạy lệnh phù hợp với terminal đang dùng.
+
+   Windows PowerShell
+
+   ```powershell
+   curl.exe -fL -o d25-lots.enc https://github.com/VinUni-AI20k/K5-L23-Day25-Batch-Audit-Student/releases/download/d25-lots-v1/d25-lots.enc
+   ```
+
+   macOS, Linux hoặc Git Bash
 
    ```sh
-   curl -L -o d25-lots.enc https://github.com/VinUni-AI20k/K5-L23-Day25-Batch-Audit-Student/releases/download/d25-lots-v1/d25-lots.enc
+   curl -fL -o d25-lots.enc https://github.com/VinUni-AI20k/K5-L23-Day25-Batch-Audit-Student/releases/download/d25-lots-v1/d25-lots.enc
    ```
 
    Gói đã khoá: tải trước giờ lab được nhưng **chưa mở được** cho tới khi coach công bố mật khẩu trên lớp. Git bỏ qua `*.enc`, đừng commit file này.
@@ -74,7 +82,7 @@ Lỗi lẻ xuất hiện ở model nào cũng có. Ghi vào phiếu lỗi, đừ
    python scripts/prelabel.py create --group <NHOM> --lot 1 --lot 2 --host http://localhost:8080 --user <tài-khoản>
    ```
 
-   Chỉ ghi `--lot` của những lô máy này được giao; bỏ `--lot` thì tạo đủ 6. Mật khẩu CVAT nhập khi script hỏi hoặc qua biến `CVAT_PASSWORD`; không ghi mật khẩu vào tệp. Chạy lại lệnh thì task đã có sẽ được bỏ qua, không tạo trùng.
+   Chỉ ghi `--lot` của những lô máy này được giao; bỏ `--lot` thì tạo đủ 6. Mật khẩu CVAT nhập khi script hỏi hoặc qua biến `CVAT_PASSWORD`; không ghi mật khẩu vào tệp. Nếu lệnh bị gián đoạn, chạy lại trên máy được giao lô. Lệnh dùng lại task cùng tên, tải ZIP nếu task chưa có frame, đẩy pre-label nếu task còn trống và giữ nguyên task đã có annotation.
 
 4. **Điền [TEAM](TEAM.md):** mã nhóm, thành viên kèm MSSV, mã vai, ai giữ lô nào.
 
@@ -86,7 +94,7 @@ Lỗi lẻ xuất hiện ở model nào cũng có. Ghi vào phiếu lỗi, đừ
 - CVAT 2.83 hiện 7 ảnh camera cạnh point cloud để xem đầu xe và vật bị che. Từ 2.84, CVAT chiếu được box lên ảnh nếu task có calibration (không bắt buộc).
 - `Sai mật khẩu, hoặc file tải về bị hỏng`: gõ lại mật khẩu đúng như coach đọc (phân biệt hoa thường). Vẫn lỗi thì tải lại file; file đủ là 163 952 712 byte.
 - `data đã có lo1 …`: gói đã được mở rồi. Muốn mở lại thì xoá hoặc đổi tên `data/lo<n>` trước.
-- `create` báo `Task đã có hộp`: task cùng tên đã có box từ lần chạy dở. Xoá task đó trên CVAT rồi chạy lại lệnh.
+- Nếu CVAT vẫn đang xử lý ZIP thì đợi xử lý xong rồi chạy lại `create`. Nếu lệnh báo nhiều task cùng tên, đối chiếu các ID trên CVAT rồi đổi tên task dư trước khi chạy lại. Nếu task trống thiếu frame hoặc nhãn, kiểm tra task đã dùng đúng ZIP và bộ nhãn của lô.
 - Tạo task bằng tay vẫn được: tab **Raw** ở phần nhãn dán `templates/cvat_labels.json`, tải `data/lo<n>/cvat.zip`, rồi `python scripts/prelabel.py push data/lo<n>/prelabel.json --host … --user … --task <id>`.
 - Máy chỉ giữ một phần dữ liệu thì thêm `--lots lo1 lo2` (đúng tên lô được giao) khi chạy `check_setup.py`.
 

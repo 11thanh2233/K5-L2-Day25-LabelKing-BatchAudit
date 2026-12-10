@@ -147,7 +147,7 @@ python scripts/qc_sample.py summary ket-qua/qc.csv --data data --fixed ket-qua
 
 **Lô có dưới 8 box:** lệnh rút mẫu lấy hết box của lô đó và bù từ lô khác cho đủ 60. Xem hết, chọn **Hold**, và ghi `qc_shortfall` trong `diagnosis.json`, ví dụ `"qc_shortfall": "Còn 7 box trong bán kính 50 m sau sửa"`. Giữ Hold đến lúc nộp. Cả 6 lô cộng lại chưa tới 60 thì xem hết và ghi số thực tế vào `decision.md`.
 
-**Quyết định** theo [bảng Release / Hold / Rework](../README.md#tra-cứu-nhanh). Ghi seed và lý do vào `decision.md`. Điền [`diagnosis.json`](../templates/diagnosis.example.json) đủ 6 lô: `final_file` là đúng tên `lo<n>_fixed.json` nếu có sửa, để chuỗi rỗng nếu giữ pre-label gốc; Hold hoặc Rework phải có `root_cause` (`nhãn`, `model`, `cảm biến` hoặc `quy trình`). Thiếu `root_cause` thì `labkit` chỉ cảnh báo chứ không chặn, nhưng bạn mất nửa điểm quyết định của lô đó.
+**Quyết định** theo [bảng Release / Hold / Rework](../README.md#tra-cứu-nhanh). Ghi seed và lý do vào `decision.md`. Điền [`diagnosis.json`](../templates/diagnosis.example.json) đủ 6 lô: `final_file` là đúng tên `lo<n>_fixed.json` nếu có sửa, để chuỗi rỗng nếu giữ pre-label gốc; Hold hoặc Rework cần `root_cause` (`nhãn`, `model`, `cảm biến` hoặc `quy trình`). Ở `lock-d25`, thiếu hoặc sai `root_cause` chỉ tạo cảnh báo. Coach tính điểm theo phán quyết cuối ở `submit-d25`. Nếu phán quyết cuối vẫn là Hold hoặc Rework và thiếu hoặc sai `root_cause`, lô nhận nửa số điểm quyết định mà phán quyết đó đạt được.
 
 Lúc **17:25**, khóa bài và push `lock-d25` theo [hướng dẫn nộp](../SUBMISSION.md).
 
@@ -159,7 +159,7 @@ Coach công bố lỗi thật của từng lô. Mỗi nhóm có 1 phút ghi "đi
 
 Nhóm A trình bày 3 phút, nhóm B đóng vai đội model chất vấn 4 phút, rồi đổi vai. Lớp lẻ nhóm thì có một vòng 3 nhóm, mỗi lượt 3 + 2 phút. Tối đa 4 câu hỏi, ít nhất 2 câu dẫn số từ `audit_log.csv`, `batch_report.json` hoặc `qc.csv`. Trả lời "chưa kiểm" là hợp lệ.
 
-Được đổi quyết định sau phản biện: ghi vào `ket-qua/verdict_revised.json` ([mẫu](../templates/verdict_revised.example.json)), kèm bằng chứng và `root_cause` nếu Hold/Rework. Đổi thì bị trừ 1 điểm, nhưng giải thích giữ hay đổi bằng số liệu được cộng 1 điểm. Không sửa `diagnosis.json` đã khóa.
+Nếu đổi quyết định sau phản biện, ghi phán quyết mới và bằng chứng vào `ket-qua/verdict_revised.json` ([mẫu](../templates/verdict_revised.example.json)). Nếu phán quyết mới là Hold hoặc Rework, điền `root_cause` ngay trong mục sửa vì Coach sẽ chấm mục đó. Đổi quyết định thì bị trừ 1 điểm, nhưng giải thích giữ hay đổi bằng số liệu được cộng 1 điểm. Không sửa `diagnosis.json` đã khóa.
 
 `ket-qua/present.pdf` gồm 5 slide:
 
