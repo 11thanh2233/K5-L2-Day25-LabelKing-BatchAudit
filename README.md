@@ -109,6 +109,8 @@ Có [đồng hồ buổi lab](docs/lab/timer-lab-25.html). Tự soát đủ tệ
 
 ## Tra cứu nhanh
 
+![Trục tọa độ VF nhìn từ trên xuống: đầu xe quay sang phải, x sang trái, y ra sau, z lên trên; góc dưới là phép đổi sang trục KITTI](docs/assets/vf_axes_kitti.jpg)
+
 **Trục tọa độ.** x sang trái, y ra sau, z lên trên; đầu xe thu dữ liệu nằm phía −y. Yaw từ 0 đến 2π, ngược chiều kim đồng hồ tính từ +x. Mặt đường ở khoảng z ≈ −1,7 m.
 
 **Độ cao đáy box tham chiếu** (z − h/2, trung vị trên nhãn chuẩn VF, m): Car −1,74 · Truck −1,65 · Bus −1,73 · Cyclist −1,56 · Pedestrian −1,46. Car điển hình dài × rộng × cao là 4,42 × 1,80 × 1,55 m.
