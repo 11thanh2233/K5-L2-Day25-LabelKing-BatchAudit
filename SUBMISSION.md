@@ -33,7 +33,7 @@ Chỉ chạy lệnh tiếp theo khi lệnh trước thành công. Sửa tệp sa
 | --- | --- |
 | `TEAM.md` | Thông tin nhóm, bảng MSSV của tất cả thành viên và phân công |
 | `src/batch_checks.py` | Script nhóm viết dựa trên starter |
-| `src/fix_lot.py` | Chỉ nộp nếu nhóm chỉnh công cụ sửa batch: chép bản đã chỉnh của `scripts/fix_lot.py` vào đây |
+| `src/fix_lot.py` | Chỉ nộp nếu nhóm chỉnh công cụ sửa lô: chép bản đã chỉnh của `scripts/fix_lot.py` vào đây |
 | `report/team/group_report.md` | Tổng hợp kết quả nhóm, dẫn tới bằng chứng |
 | `report/team/<MSSV>_<HoTen>.md` | Một báo cáo cho mỗi MSSV trong `TEAM.md`, gồm phần việc và ba câu exit ticket theo [phiếu cá nhân](ngay-25/phieu-ca-nhan.md) |
 | `ket-qua/` | Các đầu ra trong bảng dưới |
@@ -43,9 +43,9 @@ Chỉ chạy lệnh tiếp theo khi lệnh trước thành công. Sửa tệp sa
 | T1 | `prelabel_report.md` |
 | T2 | `audit_plan.md` |
 | T3 | `batch_report.json`, `script_note.md`, và `flags.csv` nếu xuất |
-| T4 | `audit_log.csv`, `fix_log.csv`, `batch_report_sau_sua.json`, `lo<n>_fixed.json` cho từng batch đã sửa |
+| T4 | `audit_log.csv`, `fix_log.csv`, `batch_report_sau_sua.json`, `lo<n>_fixed.json` cho từng lô đã sửa |
 | T5 | `model_defect_report.md` và ít nhất 3 `tickets/TK-*.md` |
 | T6 | `qc.csv`, `decision.md`, `diagnosis.json` với quyết định ban đầu |
 | T7–T8 | `present.pdf` có số liệu giải thích vì sao giữ hoặc đổi quyết định. Thêm `verdict_revised.json` nếu đổi sau phản biện |
 
-Mỗi người điền exit ticket trong báo cáo cá nhân ở `report/team/`. Cả nhóm đưa các báo cáo vào `submit-d25`, rồi mỗi người nộp URL fork qua LMS cùng hạn của bài nhóm. Trước mỗi lần push, soát các tệp đã stage. Hold hoặc Rework mà thiếu hoặc sai `root_cause` chỉ được nửa điểm quyết định của batch đó. Fork chỉ chứa văn bản, code và số liệu nhãn. Giữ ZIP, LiDAR, ảnh camera, calib, pre-label gốc, nhãn chuẩn và mật khẩu ở máy. Slide chỉ dùng bảng, biểu đồ, sơ đồ; muốn minh họa một trường hợp thì mở CVAT trên máy.
+Mỗi người điền exit ticket trong báo cáo cá nhân ở `report/team/`. Cả nhóm đưa các báo cáo vào `submit-d25`, rồi mỗi người nộp URL fork qua LMS cùng hạn của bài nhóm. Trước mỗi lần push, soát các tệp đã stage. Hold hoặc Rework mà thiếu hoặc sai `root_cause` chỉ được nửa điểm quyết định của lô đó. Fork chỉ chứa văn bản, code và số liệu nhãn. Giữ ZIP, LiDAR, ảnh camera, calib, pre-label gốc, nhãn chuẩn và mật khẩu ở máy. Slide chỉ dùng bảng, biểu đồ, sơ đồ; muốn minh họa một trường hợp thì mở CVAT trên máy.

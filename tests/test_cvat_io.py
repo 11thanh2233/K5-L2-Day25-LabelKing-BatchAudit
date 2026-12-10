@@ -118,3 +118,47 @@ def test_fetch_annotation_job_covers_its_frame_range(tmp_path):
     rows, frames = fetch(tmp_path, 1, env)
     assert frames == [f"s01f{n}" for n in (10, 12, 14, 16, 18, 20)]
     assert rows == [("s01f10", 0.0), ("s01f18", 4.0)]
+
+
+def make_lots(data, lots=range(1, 7)):
+    for n in lots:
+        lot = data / f"lo{n}"
+        lot.mkdir(parents=True)
+        (lot / "cvat.zip").write_bytes(b"zip")
+        (lot / "prelabel.json").write_text(json.dumps({"frames": {"s01f12": [box(pp_id=n, score=0.9)]}}))
+
+
+def create(tmp_path, *extra, env):
+    return cli("prelabel.py", "create", "--group", "n07", "--data", tmp_path / "data",
+               "--host", "fake", "--user", "u", *extra, env=env)
+
+
+def test_create_makes_one_named_task_per_lot_and_pushes_prelabels(tmp_path):
+    state, env = env_for(tmp_path)
+    make_lots(tmp_path / "data")
+    res = create(tmp_path, env=env)
+    assert res.returncode == 0, res.stderr
+    tasks = json.loads(state.with_suffix(".tasks.json").read_text())
+    assert [t["name"] for t in tasks] == [f"D25-N07-lo{n}" for n in range(1, 7)]
+    assert tasks[0]["labels"] == ["Car", "Truck", "Bus", "Cyclist", "Pedestrian"]
+    assert tasks[2]["resources"][0].endswith("lo3/cvat.zip")
+    shapes = json.loads((tmp_path / "task3.json").read_text())
+    assert len(shapes) == 1 and shapes[0]["frame"] == 1
+
+
+def test_create_skips_existing_task_instead_of_duplicating(tmp_path):
+    state, env = env_for(tmp_path)
+    make_lots(tmp_path / "data")
+    assert create(tmp_path, "--lot", "2", env=env).returncode == 0
+    res = create(tmp_path, "--lot", "2", "--lot", "4", env=env)
+    assert res.returncode == 0, res.stderr
+    assert "đã có" in res.stdout
+    names = [t["name"] for t in json.loads(state.with_suffix(".tasks.json").read_text())]
+    assert names == ["D25-N07-lo2", "D25-N07-lo4"]
+
+
+def test_create_before_unlock_points_to_vault(tmp_path):
+    _, env = env_for(tmp_path)
+    res = create(tmp_path, env=env)
+    assert res.returncode == 2
+    assert "labkit.vault unlock" in res.stderr

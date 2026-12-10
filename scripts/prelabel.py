@@ -26,6 +26,8 @@ import re
 
 from scipy.optimize import linear_sum_assignment
 
+ROOT = Path(__file__).resolve().parents[1]
+
 FIELDS = "frame,id,class,x,y,z,l,w,h,yaw,occluded".split(",")
 CLASSES = {"Car", "Truck", "Bus", "Cyclist", "Pedestrian"}
 MATCH_IOU = 0.5  # a pre-label box counts as "used" when the final box overlaps it this much
@@ -159,38 +161,74 @@ def push_boxes(path):
     return out
 
 
-def cmd_push(args):
-    from cvat_sdk import make_client, models
+def push_into(task, prelabel):
+    from cvat_sdk import models
 
-    boxes = push_boxes(args.prelabel)
-    secret = os.environ.get("CVAT_PASSWORD") or getpass.getpass("Mật khẩu CVAT: ")
-    with make_client(args.host, credentials=(args.user, secret)) as client:
-        task = client.tasks.retrieve(args.task)
-        if task.get_annotations().shapes:
-            raise ValueError("Task đã có hộp. Pre-label chỉ đẩy vào task trống để không ghi đè bài làm.")
-        meta = task.get_meta()
-        # annotation frame numbers are task-relative indices into meta.frames, not source numbers
-        index = {Path(f.name).stem.removesuffix("_pcd"): i for i, f in enumerate(meta.frames)}
-        labels = {label.name: label for label in task.get_labels()}
-        shapes, skipped, with_attrs = [], 0, 0
-        for b in boxes:
-            if b["frame"] not in index or b["cls"] not in labels:
-                skipped += 1
-                continue
-            label = labels[b["cls"]]
-            spec_ids = {a.name: a.id for a in (getattr(label, "attributes", None) or ())}
-            attributes = [models.AttributeValRequest(spec_id=spec_ids[k], value=v)
-                          for k, v in b["attrs"].items() if k in spec_ids]
-            with_attrs += bool(attributes)
-            # CVAT 3D cuboids carry 16 numbers: x,y,z, rx,ry,rz, l,w,h then 7 zeros.
-            points = [b["x"], b["y"], b["z"], 0.0, 0.0, b["yaw"], b["l"], b["w"], b["h"]] + [0.0] * 7
-            shapes.append(models.LabeledShapeRequest(type="cuboid", frame=index[b["frame"]], label_id=label.id,
-                                                     points=points, attributes=attributes, occluded=b["occluded"] == "1"))
-        task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
+    boxes = push_boxes(prelabel)
+    if task.get_annotations().shapes:
+        raise ValueError("Task đã có hộp. Pre-label chỉ đẩy vào task trống để không ghi đè bài làm.")
+    meta = task.get_meta()
+    # annotation frame numbers are task-relative indices into meta.frames, not source numbers
+    index = {Path(f.name).stem.removesuffix("_pcd"): i for i, f in enumerate(meta.frames)}
+    labels = {label.name: label for label in task.get_labels()}
+    shapes, skipped, with_attrs = [], 0, 0
+    for b in boxes:
+        if b["frame"] not in index or b["cls"] not in labels:
+            skipped += 1
+            continue
+        label = labels[b["cls"]]
+        spec_ids = {a.name: a.id for a in (getattr(label, "attributes", None) or ())}
+        attributes = [models.AttributeValRequest(spec_id=spec_ids[k], value=v)
+                      for k, v in b["attrs"].items() if k in spec_ids]
+        with_attrs += bool(attributes)
+        # CVAT 3D cuboids carry 16 numbers: x,y,z, rx,ry,rz, l,w,h then 7 zeros.
+        points = [b["x"], b["y"], b["z"], 0.0, 0.0, b["yaw"], b["l"], b["w"], b["h"]] + [0.0] * 7
+        shapes.append(models.LabeledShapeRequest(type="cuboid", frame=index[b["frame"]], label_id=label.id,
+                                                 points=points, attributes=attributes, occluded=b["occluded"] == "1"))
+    task.update_annotations(models.PatchedLabeledDataRequest(shapes=shapes))
     print(f"Đã đẩy {len(shapes)} cuboid ({with_attrs} có thuộc tính {'/'.join(PUSH_ATTRS)}); "
           f"bỏ qua {skipped} (frame hoặc lớp không có trong task)")
     if boxes and not with_attrs and any(b["attrs"] for b in boxes):
         print("Task chưa có thuộc tính pp_id/pp_score/warn: tạo task bằng nhãn trong templates/cvat_labels.json.")
+
+
+def cvat_client(args):
+    from cvat_sdk import make_client
+
+    secret = os.environ.get("CVAT_PASSWORD") or getpass.getpass("Mật khẩu CVAT: ")
+    return make_client(args.host, credentials=(args.user, secret))
+
+
+def cmd_push(args):
+    push_boxes(args.prelabel)  # fail on a bad file before asking for the password
+    with cvat_client(args) as client:
+        push_into(client.tasks.retrieve(args.task), args.prelabel)
+
+
+def cmd_create(args):
+    """One CVAT task per lot from the shared package: name D25-<NHOM>-lo<n>, labels, cvat.zip, pre-labels."""
+    labels = json.loads((ROOT / "templates" / "cvat_labels.json").read_text(encoding="utf-8"))
+    lots = args.lot or list(range(1, 7))
+    for n in lots:
+        lot = args.data / f"lo{n}"
+        for need in ("cvat.zip", "prelabel.json"):
+            if not (lot / need).is_file():
+                raise ValueError(f"Thiếu {lot / need}. Mở gói trước: python -m labkit.vault unlock d25-lots.enc --out {args.data}")
+        push_boxes(lot / "prelabel.json")
+    group = args.group.strip().upper()
+    if not group or not group.replace("-", "").isalnum():
+        raise ValueError("--group chỉ gồm chữ, số, dấu gạch ngang, ví dụ N07")
+    with cvat_client(args) as client:
+        existing = {t.name for t in client.tasks.list()}
+        for n in lots:
+            name = f"D25-{group}-lo{n}"
+            if name in existing:
+                print(f"{name}: đã có, bỏ qua (xoá task cũ trên CVAT nếu muốn tạo lại)")
+                continue
+            task = client.tasks.create_from_data(spec={"name": name, "labels": labels},
+                                                 resources=[str(args.data / f"lo{n}" / "cvat.zip")])
+            print(f"{name}: task {task.id}")
+            push_into(task, args.data / f"lo{n}" / "prelabel.json")
 
 
 def cmd_cost(args):
@@ -234,6 +272,13 @@ def main():
     b.add_argument("--user", required=True)
     b.add_argument("--task", type=int, required=True)
     b.set_defaults(run=cmd_push)
+    t = sub.add_parser("create", help="tạo task CVAT D25-<NHOM>-lo<n> từ gói lô chung và đẩy pre-label")
+    t.add_argument("--group", required=True, help="mã nhóm, ví dụ N07")
+    t.add_argument("--lot", type=int, action="append", choices=range(1, 7), help="chỉ tạo lô này (lặp được); mặc định cả 6")
+    t.add_argument("--data", type=Path, default=Path("data"))
+    t.add_argument("--host", required=True)
+    t.add_argument("--user", required=True)
+    t.set_defaults(run=cmd_create)
     c = sub.add_parser("cost", help="so pre-label với snapshot cuối để đo công sửa")
     c.add_argument("prelabel", type=Path)
     c.add_argument("final", type=Path)

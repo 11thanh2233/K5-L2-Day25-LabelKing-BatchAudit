@@ -85,9 +85,32 @@ class _Job:
         return _annotations()
 
 
+def _created():
+    path = Path(os.environ["FAKE_CVAT_REGISTRY"])
+    return path, (json.loads(path.read_text()) if path.exists() else [])
+
+
+def _list_tasks():
+    return [NS(name=t["name"], id=n) for n, t in enumerate(_created()[1], 1)]
+
+
+def _create_from_data(spec, resources, **kw):
+    """Record the created task; each new task gets its own empty shape file."""
+    path, tasks = _created()
+    tasks.append({"name": spec["name"], "labels": [label["name"] for label in spec["labels"]],
+                  "resources": [str(r) for r in resources]})
+    path.write_text(json.dumps(tasks))
+    os.environ["FAKE_CVAT_STATE"] = str(_state().with_name(f"task{len(tasks)}.json"))
+    task = _Task()
+    task.id = len(tasks)
+    return task
+
+
 @contextmanager
 def make_client(host, credentials):
-    yield NS(tasks=NS(retrieve=lambda task_id: _Task()), jobs=NS(retrieve=_Job))
+    os.environ.setdefault("FAKE_CVAT_REGISTRY", str(_state().with_suffix(".tasks.json")))
+    yield NS(tasks=NS(retrieve=lambda task_id: _Task(), list=_list_tasks, create_from_data=_create_from_data),
+             jobs=NS(retrieve=_Job))
 
 
 models = NS(LabeledShapeRequest=lambda **kw: NS(**kw),

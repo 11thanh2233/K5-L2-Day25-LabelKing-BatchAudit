@@ -35,3 +35,4 @@ coach_*
 !/ket-qua/lo[1-6]_fixed.json
 !/ket-qua/present.pdf
 !/ket-qua/verdict_revised.json
+*.enc

@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOT_TYPES = {"L-YAW", "L-SIZE", "L-Z", "L-XY", "L-OTHER", "L-NONE"}
 PROTECTED = re.compile(
     r"(^|/)(?:data|gold|local|coach_data)(?:/|$)|(^|/)\.env(?:\.|$)|"
-    r"(^|/)(?:prelabel|calib)\.json$|(^|/)coach_|manifest|\.((?:bin|pcd|jpe?g|png|zip|xml))$",
+    r"(^|/)(?:prelabel|calib)\.json$|(^|/)coach_|manifest|\.((?:bin|pcd|jpe?g|png|zip|xml|enc))$",
     re.IGNORECASE,
 )
 PUBLIC_ARTIFACT = re.compile(
