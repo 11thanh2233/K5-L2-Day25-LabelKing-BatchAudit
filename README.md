@@ -25,17 +25,17 @@ Mở từng box thì không kịp. Nhóm dùng script đo cả batch, chỉ mở
 
 **Sau buổi này, bạn làm được:** đo chi phí sửa pre-label; lập kế hoạch kiểm định trước khi xem dữ liệu; viết quy tắc đo cả batch; sửa cả batch rồi xác minh lại; viết phiếu lỗi cho đội model.
 
-## Từ dùng trong bài
+## Pre-label sai thế nào
 
-| Từ | Nghĩa |
-| --- | --- |
-| batch | Một tập pre-label cần đánh giá, thư mục `lo1` … `lo6`. Trong lệnh, tên tệp và thông báo của script, `lo`/`lot` chính là batch |
-| box | Hình hộp 3D quanh một vật (CVAT gọi là cuboid) |
-| mở box | Chọn một box trong CVAT để xem kỹ. Mỗi lần mở tính vào ngân sách 40 |
-| lỗi hàng loạt | Lỗi lặp có hệ thống trên cả một class trong batch, mã `L-*` |
-| cảnh báo | Script đánh dấu một box hoặc batch đáng ngờ (`flag`). Cảnh báo chưa phải là lỗi |
-| class | Loại vật: Car, Truck, Bus, Cyclist, Pedestrian |
-| QC | Lượt kiểm định cuối, ít nhất 60 box, không tính vào ngân sách 40 |
+Trong tên thư mục, lệnh và thông báo của script, `lo`/`lot` chính là batch (`lo1` … `lo6`).
+
+![Bốn kiểu lỗi hàng loạt: sai độ cao, sai kích thước, lệch vị trí, ngược hướng](docs/images/loi-hang-loat.svg)
+
+Lỗi hàng loạt làm hỏng cả batch, nhưng thường sửa được bằng một phép biến đổi cho mọi box.
+
+![Hai kiểu lỗi lẻ: box ma và thiếu box](docs/images/loi-le.svg)
+
+Lỗi lẻ xuất hiện ở model nào cũng có. Ghi vào phiếu lỗi, đừng vội kết luận cả batch hỏng.
 
 ## Luật chơi
 
