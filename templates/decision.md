@@ -1,8 +1,8 @@
-# Phán quyết lô · Nhóm <mã>
+# Quyết định cho 6 batch · Nhóm <mã>
 
 Seed QC: `random.seed("<mã nhóm>")` · lệnh: `python scripts/qc_sample.py draw …` · số box: <n>
 
-| Lô | Phán quyết | Lỗi cả lô | Lỗi chính trong mẫu | Lỗi nặng | Nguyên nhân gốc | Số liệu |
+| Batch | Quyết định | Lỗi hàng loạt | Số lỗi `chinh` trong mẫu | Số lỗi `nang` | Nguyên nhân gốc | Số liệu |
 |---|---|---|---|---:|---|---|
 | lo1 | | | | | | |
 | lo2 | | | | | | |
@@ -11,4 +11,4 @@ Seed QC: `random.seed("<mã nhóm>")` · lệnh: `python scripts/qc_sample.py dr
 | lo5 | | | | | | |
 | lo6 | | | | | | |
 
-Luật quyết định nhóm dùng: <giữ luật gợi ý hay đổi, vì sao>
+Luật quyết định nhóm dùng: <giữ luật trong README hay đổi, vì sao>

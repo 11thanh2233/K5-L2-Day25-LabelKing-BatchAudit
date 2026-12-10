@@ -3,6 +3,6 @@
 
 - Mã nhóm và level
 - Phân công trong [TEAM.md](../../TEAM.md)
-- Bảng sáu lô gồm chẩn đoán ban đầu, phép sửa giữ lại, kết quả QC và phán quyết
-- Dẫn chứng trong [hồ sơ Day 25](../../ket-qua/)
+- Bảng 6 batch: chẩn đoán ban đầu, phép sửa giữ lại, kết quả QC, quyết định
+- Dẫn chứng trong [thư mục bài nộp](../../ket-qua/)
 - Kết luận sau phản biện và điều nhóm bỏ sót
