@@ -58,4 +58,7 @@ Cách rút box: lô bị script cảnh báo thì mở 3 box có số đo lệch 
 
 ## 5. Thay đổi sau khóa (ghi giờ và lý do)
 
--
+- thay đổi 11:55: ngưỡng L-Z thêm điều kiện phân vị 25% (đáy − mặt đất) > 0,15 m, L-SIZE cần ≥ 15 box/class, vì bản đầu cảnh báo lo5 Pedestrian (n = 10) và 3 box mở ra đều là thân cây/cột.
+- thay đổi 11:55: lo5 vòng 2 mở 5 box thay vì 3 (lấy 2 lượt dự phòng của lo5 và lo2) vì 3 box Pedestrian đầu đều là box ma, cần xem thêm 2 Cyclist ở `s05f19` để biết có phải lỗi cả lô không.
+- thay đổi 11:55: lo2 và lo5 không mở vòng 3 vì lo2 không sửa và lo5 chỉ xoá box ma, không có phép sửa cả lô để xác minh. Tổng dùng 28/40 lượt, dư 12.
+- thay đổi 11:55: L-XY và L-YAW không dùng tham số "mở tối đa 3 box rồi sửa" cho lo3: box thứ 3 (`s03f45:p34`) không đọc được hướng, nhóm vẫn sửa vì 2/3 box rõ hướng đều ngược và chỉ số về 0,30 sau sửa.
