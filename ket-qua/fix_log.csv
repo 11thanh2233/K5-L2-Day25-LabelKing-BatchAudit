@@ -1,0 +1,7 @@
+lot,scope,class,param,value,reason,n_boxes,before,after,rechecked
+lo1,lô,tất cả,dx;dy,-0.38;0.34,L-XY: dịch tốt nhất Car (-0.35;0.35) và Cyclist (-0.40;0.35) cùng hướng; mở s01f29:p2 thấy box lệch khỏi xe,220,best_shift Car (-0.35;0.35) +45% điểm; Cyclist (-0.40;0.35) +72%,best_shift Car (0;0) +0%; Cyclist (0;0) +0%,s04f15:p22 OK; s03f49:p36 E6 có sẵn
+lo1,box,Car;Cyclist,drop,s01f29:p10 s01f29:p13,E6 xác nhận trên camera,2,220 box,218 box,-
+lo3,class,Cyclist,dyaw,3.1416,L-YAW: 0.70 Cyclist ngược Car gần nhất (7/10 cặp); camera s03f45:p2 xe máy quay ngược,38,flip_share_cyclist 0.70,flip_share_cyclist 0.30,s04f59:p9 OK; s03f45:p17 E7 không do phép xoay
+lo4,class,Car,scale_l;scale_w;scale_h (keep-base),1.17;1.17;1.17,"L-SIZE: Car 0.80/0.83/0.82 lần Car điển hình, 0% trong Bảng 4.3; đáy so mặt đất bình thường nên giữ đáy",135,median Car 3.54x1.49x1.27; trong Bảng 4.3 0%,median Car 4.14x1.74x1.49; trong Bảng 4.3 61%,s05f09:p6 OK; s02f27:p9 E7 có từ trước
+lo5,box,Pedestrian;Cyclist,drop,s05f19:p23 s05f19:p27 s01f18:p21 s01f40:p29 s02f33:p18,E6 xác nhận trên camera; không sửa cả lô,5,182 box; Pedestrian khe đáy 0.49 m,177 box; Pedestrian không còn đủ 10 box,-
+lo6,lô,tất cả,dz,-0.45,"L-Z: khe đáy Car 0.52 m, Cyclist 0.56 m so với 0.03-0.21 m ở lô khác; gợi ý script -0.44/-0.48",192,khe đáy Car 0.518; Cyclist 0.555,khe đáy Car 0.068; Cyclist 0.105,s05f41:p5 E4 có sẵn; s03f57:p23 E6 có sẵn

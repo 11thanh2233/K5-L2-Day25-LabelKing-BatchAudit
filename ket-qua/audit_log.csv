@@ -1,0 +1,35 @@
+lot,frame,box_id,class,pass,reviewer,opened,code,level,scope,fixed,note
+lo1,,,,1,P1,N,,,lô,N,"đọc batch_report: L-XY, Car và Cyclist cùng muốn dịch (−0,38; +0,35), điểm tăng 45% và 72%"
+lo2,,,,1,P1,N,,,lô,N,"đọc batch_report: không cờ; Car 0,99/1,02/1,01 lần Car điển hình; nguồn khác (không score)"
+lo3,,,,1,P2,N,,,lô,N,"đọc batch_report: L-YAW, Cyclist ngược Car gần nhất 0,70 (7/10 cặp)"
+lo4,,,,1,P3,N,,,lô,N,"đọc batch_report: L-SIZE, Car 0% trong Bảng 4.3, tỉ lệ 0,80/0,83/0,82"
+lo5,,,,1,P4,N,,,lô,N,"đọc batch_report bản đầu: cờ L-Z và L-SIZE trên Pedestrian, n=10, khe đáy 0,49 m"
+lo6,,,,1,P5,N,,,lô,N,"đọc batch_report: L-Z, khe đáy Car 0,52 m, Cyclist 0,56 m"
+lo1,s01f29,p2,Car,2,P2,Y,E7,chinh,lô,Y,"cam01: box lệch khỏi xe ~0,5 m; BEV điểm dồn một mép box"
+lo1,s01f29,p10,Car,2,P2,Y,E6,chinh,box,Y,"cam08: bồn cây đỏ, không có xe; đã xoá"
+lo1,s01f29,p13,Cyclist,2,P2,Y,E6,chinh,box,Y,"cam07: bồn cây, không có người; đã xoá"
+lo2,s01f44,p4,Car,2,P2,Y,OK,,box,N,"xe trắng phía trước, box ôm đủ"
+lo2,s03f33,p12,Cyclist,2,P2,Y,OK,,box,N,"xe máy có người lái, box hơi dài nhưng đúng vật"
+lo2,s04f12,p17,Truck,2,P2,Y,E4,chinh,box,N,"cam08: SUV xanh 4,35 x 1,89 x 1,68 m, nên là Car"
+lo3,s03f45,p2,Cyclist,2,P3,Y,E1,nang,lô,Y,"cam08: xe máy hướng sang trái, mũi tên box chỉ sang phải"
+lo3,s03f45,p10,Cyclist,2,P3,Y,E1,chinh,lô,Y,"cùng nhóm xe đi sang trái với p2, mũi tên box chỉ ngược"
+lo3,s03f45,p34,Cyclist,2,P3,Y,,,lô,Y,"xe đạp nhìn nghiêng, không đọc được hướng; được xoay theo cả class"
+lo4,s05f09,p13,Car,2,P4,Y,E3,chinh,lô,Y,cam06: đuôi xe thò ra ngoài box; view bên điểm vượt cả đầu và nóc box
+lo4,s02f06,p20,Car,2,P4,Y,E6,chinh,box,N,"vạch qua đường cạnh bồn cây, không có xe"
+lo4,s02f27,p7,Car,2,P4,Y,E3,chinh,lô,Y,cam09: box ngắn hơn xe đen
+lo5,s01f18,p21,Pedestrian,2,P5,Y,E6,chinh,box,Y,thân cây trong bồn cây; đã xoá
+lo5,s01f40,p29,Pedestrian,2,P5,Y,E6,chinh,box,Y,"thân cây, người đạp xe ở bên phải box; đã xoá"
+lo5,s02f33,p18,Pedestrian,2,P5,Y,E6,chinh,box,Y,cột sau xe trắng; đã xoá
+lo5,s05f19,p23,Cyclist,2,P5,Y,E6,chinh,box,Y,"dự phòng: mép làn cạnh dải cây, không có xe; đã xoá"
+lo5,s05f19,p27,Cyclist,2,P5,Y,E6,chinh,box,Y,"dự phòng: dải cây đỏ, không có xe; đã xoá"
+lo6,s01f56,p35,Car,2,P1,Y,E2,chinh,lô,Y,cam01: box nằm trên nóc xe; view bên điểm xe nằm dưới đáy box
+lo6,s03f57,p33,Car,2,P1,Y,E6,chinh,box,N,bụi cây sau rào; đáy box cũng lơ lửng
+lo6,s03f57,p3,Cyclist,2,P1,Y,E6,chinh,box,N,cột biển chỉ đường
+lo1,s04f15,p22,Car,3,P3,Y,OK,,lô,N,"xác minh sau dịch: box ôm đúng xe, BEV điểm nằm giữa box"
+lo1,s03f49,p36,Cyclist,3,P3,Y,E6,chinh,box,N,"xác minh: bụi cây sau rào, box ma có sẵn, không do phép dịch"
+lo3,s04f59,p9,Cyclist,3,P4,Y,OK,,lô,N,xác minh sau xoay: mũi tên cùng hướng người đạp xe
+lo3,s03f45,p17,Cyclist,3,P4,Y,E7,chinh,box,N,"xác minh: xe máy nằm cạnh box, box ôm phần bụi cây"
+lo4,s05f09,p6,Car,3,P5,Y,OK,,lô,N,"xác minh sau giãn 1,17: box ôm đủ xe, đáy vẫn chạm đường"
+lo4,s02f27,p9,Car,3,P5,Y,E7,chinh,box,N,xác minh: box dài hơn xe ~1 m về phía sau; lệch có từ trước khi giãn
+lo6,s05f41,p5,Car,3,P2,Y,E4,chinh,box,N,"xác minh: box nằm trong thân xe buýt, nên là Bus; độ cao sau hạ hợp lý"
+lo6,s03f57,p23,Cyclist,3,P2,Y,E6,chinh,box,N,"xác minh: bụi cây dưới biển chỉ đường, đáy đã chạm đất"
