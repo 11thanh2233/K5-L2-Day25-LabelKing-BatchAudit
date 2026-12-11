@@ -108,23 +108,162 @@ def rule_points(box, ctx):
 
 # ---- Lot rules. Each returns {"flag", "type", "evidence"}. ----
 
+MIN_N = 10  # a class needs this many boxes in the lot before a lot rule may flag it
+# Typical Car on VF reference labels (README quick reference).
+CAR_TYPICAL = {"l": 4.42, "w": 1.80, "h": 1.55}
+
+
+def by_class(lot, n=MIN_N):
+    groups = {}
+    for b in lot:
+        groups.setdefault(b["label"], []).append(b)
+    return {cls: g for cls, g in groups.items() if len(g) >= n}
+
+
 def batch_rule_base(lot, ctx):
-    """Example: median box base per class against REF_BASE. Threshold 0.25 m is a placeholder."""
+    """L-Z: median gap between box base and the local ground (ctx.ground_z), per class.
+    The raw base depends on the road; the gap to the ground ring does not. Normal gap 0.0-0.2 m
+    (Cyclist on a kerb up to ~0.2 m). Flag a class whose median gap is beyond +-0.30 m AND whose
+    quartile on the same side is beyond +-0.15 m: the whole class moved, not a few ghosts on tree beds."""
     evidence, flag = {}, False
-    for cls, ref in REF_BASE.items():
-        values = [base(b) for b in lot if b["label"] == cls]
-        if len(values) < 5:
+    for cls, group in by_class(lot).items():
+        gaps = [base(b) - g for b in group if (g := ctx.ground_z(b)) is not None]
+        if len(gaps) < MIN_N:
             continue
-        median = round(statistics.median(values), 3)
-        evidence[f"median_base_{cls.lower()}"] = median
-        evidence[f"n_{cls.lower()}"] = len(values)
-        if abs(median - ref) > 0.25:
+        gap = round(statistics.median(gaps), 3)
+        q1, _, q3 = statistics.quantiles(gaps, n=4)
+        key = cls.lower()
+        evidence[f"median_base_{key}"] = round(statistics.median(base(b) for b in group), 3)
+        evidence[f"median_base_minus_ground_{key}"] = gap
+        evidence[f"n_{key}"] = len(gaps)
+        evidence[f"q25_q75_gap_{key}"] = [round(q1, 3), round(q3, 3)]
+        if (gap > 0.30 and q1 > 0.15) or (gap < -0.30 and q3 < -0.15):
             flag = True
-            evidence[f"ref_{cls.lower()}"] = ref
+            evidence[f"ref_base_{key}"] = REF_BASE.get(cls)
+            evidence[f"suggest_dz_{key}"] = round(-(gap - 0.08), 2)
     return {"flag": flag, "type": "L-Z" if flag else "L-NONE", "evidence": evidence}
 
 
-# Add batch_rule_* for the other lot-level types you planned (L-YAW, L-SIZE, L-XY, ...).
+def batch_rule_size(lot, ctx):
+    """L-SIZE: share of boxes inside Table 4.3 and median l/w/h per class.
+    Flag when under 30% of a class fits Table 4.3, or (Car) a median edge is off the typical
+    Car by more than -12% / +15%. PointPillars Car is ~9% short on VF by itself (model-wide).
+    Needs 15 boxes in the class: ten Pedestrian ghosts on tree trunks are enough to leave Table 4.3."""
+    evidence, flag = {}, False
+    for cls, group in by_class(lot, 15).items():
+        key = cls.lower()
+        inside = sum(all(lo <= b[k] <= hi for k, (lo, hi) in zip("lwh", SIZES[cls])) for b in group) / len(group)
+        med = {k: round(statistics.median(b[k] for b in group), 3) for k in "lwh"}
+        evidence[f"inside_4_3_{key}"] = round(inside, 2)
+        evidence[f"median_lwh_{key}"] = [med["l"], med["w"], med["h"]]
+        bad = inside < 0.30
+        if cls == "Car":
+            ratio = {k: round(med[k] / CAR_TYPICAL[k], 3) for k in "lwh"}
+            evidence["ratio_to_typical_car"] = [ratio["l"], ratio["w"], ratio["h"]]
+            bad = bad or any(not 0.88 <= r <= 1.15 for r in ratio.values())
+        if bad:
+            flag = True
+            evidence[f"flag_{key}"] = True
+    return {"flag": flag, "type": "L-SIZE" if flag else "L-NONE", "evidence": evidence}
+
+
+def _object_points(box, ctx):
+    """Points of the object around a box: within l+1.5 m of the centre, 0.25 m above the base, below the top."""
+    pts = ctx.points(box["frame"])
+    near = np.hypot(pts[:, 0] - box["x"], pts[:, 1] - box["y"]) < box["l"] + 1.5
+    keep = near & (pts[:, 2] > base(box) + 0.25) & (pts[:, 2] < base(box) + box["h"])
+    return pts[keep, :2]
+
+
+def _hits(group, clouds, dx, dy):
+    total = 0
+    for b, p in zip(group, clouds):
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
+        ex, ey = p[:, 0] - b["x"] - dx, p[:, 1] - b["y"] - dy
+        total += np.count_nonzero((abs(c * ex + s * ey) <= b["l"] / 2) & (abs(-s * ex + c * ey) <= b["w"] / 2))
+    return total
+
+
+def batch_rule_xy(lot, ctx):
+    """L-XY: one shift (dx, dy) for every box of a class that puts the most LiDAR points inside the boxes.
+    Grid -0.6..0.6 m, step 0.05 m. A class 'wants' a shift when the best shift is >= 0.25 m and adds >= 15%
+    points. Flag only when two classes want the same shift (within 0.2 m): a shrunken or rotated box also
+    gains points from a shift, but only in its own class."""
+    steps = np.round(np.arange(-0.6, 0.601, 0.05), 2)
+    evidence, wants = {}, {}
+    for cls, group in by_class(lot).items():
+        clouds = [_object_points(b, ctx) for b in group]
+        start = _hits(group, clouds, 0.0, 0.0)
+        best, bx, by = start, 0.0, 0.0
+        for dx in steps:
+            for dy in steps:
+                n = _hits(group, clouds, dx, dy)
+                if n > best:
+                    best, bx, by = n, float(dx), float(dy)
+        gain = (best - start) / start if start else 0.0
+        key = cls.lower()
+        evidence[f"best_shift_{key}"] = [bx, by]
+        evidence[f"points_gain_{key}"] = round(gain, 2)
+        if math.hypot(bx, by) >= 0.25 and gain >= 0.15:
+            wants[cls] = (bx, by)
+    agree = [(a, b) for a in wants for b in wants if a < b
+             and math.dist(wants[a], wants[b]) <= 0.2]
+    flag = bool(agree)
+    if flag:
+        xs = [wants[c] for pair in agree for c in pair]
+        evidence["suggest_dxdy"] = [round(statistics.mean(x for x, _ in xs), 2),
+                                    round(statistics.mean(y for _, y in xs), 2)]
+        evidence["classes_agree"] = sorted({c for pair in agree for c in pair})
+    return {"flag": flag, "type": "L-XY" if flag else "L-NONE", "evidence": evidence}
+
+
+def _yaw_gap(a, b):
+    d = abs(a - b) % math.tau
+    return math.degrees(min(d, math.tau - d))
+
+
+def batch_rule_yaw(lot, ctx):
+    """L-YAW (Cyclist): share of Cyclists heading opposite (> 135 deg) the nearest Car within 8 m,
+    counted only over pairs that are parallel (< 45 or > 135 deg). Normal lots 0.2-0.5 (opposite lanes);
+    flag above 0.6 with >= 8 parallel pairs. Only a sign: confirm on camera before flipping."""
+    evidence, flag = {}, False
+    for cls in ("Cyclist", "Pedestrian"):
+        gaps = []
+        for b in lot:
+            if b["label"] != cls:
+                continue
+            cars = [o for o in ctx.neighbors(b, 8) if o["label"] == "Car"]
+            if cars:
+                o = min(cars, key=lambda o: math.hypot(o["x"] - b["x"], o["y"] - b["y"]))
+                gaps.append(_yaw_gap(b["yaw"], o["yaw"]))
+        parallel = [g for g in gaps if g < 45 or g > 135]
+        if not parallel:
+            continue
+        share = round(sum(g > 135 for g in parallel) / len(parallel), 2)
+        key = cls.lower()
+        evidence[f"flip_share_{key}"] = share
+        evidence[f"n_parallel_{key}"] = len(parallel)
+        if cls == "Cyclist" and len(parallel) >= 8 and share > 0.6:
+            flag = True
+    return {"flag": flag, "type": "L-YAW" if flag else "L-NONE", "evidence": evidence}
+
+
+def batch_rule_codes(lot, ctx):
+    """Share of boxes per E code from the box rules, per class. Evidence only: scattered E codes are box
+    errors for the tickets, not a lot-wide error, so this rule never flags."""
+    evidence = {}
+    for cls, group in by_class(lot, 1).items():
+        counts = {}
+        for b in group:
+            for name, rule in BOX_RULES:
+                for code in rule(b, ctx):
+                    counts[code] = counts.get(code, 0) + 1
+        for code, n in sorted(counts.items()):
+            evidence[f"{code}_{cls.lower()}"] = round(n / len(group), 2)
+    return {"flag": False, "type": "L-NONE", "evidence": evidence}
+
+
+BOX_RULES = [(n, f) for n, f in list(globals().items()) if n.startswith("rule_") and callable(f)]
 
 
 def read_lot(path):
@@ -174,7 +313,7 @@ def class_table(name, boxes):
 
 
 def run(lots):
-    box_rules = [(n, f) for n, f in globals().items() if n.startswith("rule_") and callable(f)]
+    box_rules = BOX_RULES
     lot_rules = [(n, f) for n, f in globals().items() if n.startswith("batch_rule_") and callable(f)]
     report, flags, table = [], [], []
     for name, (lot_dir, path) in lots.items():
@@ -184,7 +323,7 @@ def run(lots):
             for rule_name, rule in box_rules:
                 flags.extend((name, box["frame"], box["box_id"], box["label"], code, rule_name)
                              for code in rule(box, ctx))
-        entries = []
+        entries, quiet = [], {}
         for rule_name, rule in lot_rules:
             result = rule(boxes, ctx)
             if result.get("type") not in LOT_TYPES or not isinstance(result.get("evidence", {}), dict):
@@ -192,7 +331,10 @@ def run(lots):
             if result.get("flag"):
                 entries.append({"lot": name, "flag": True, "type": result["type"],
                                 "evidence": result.get("evidence", {}), "rule": rule_name})
-        report.extend(entries or [{"lot": name, "flag": False, "type": "L-NONE", "evidence": {}}])
+            else:
+                quiet.update(result.get("evidence", {}))
+        # A clean lot keeps the numbers of every rule, so it can be compared with the other lots.
+        report.extend(entries or [{"lot": name, "flag": False, "type": "L-NONE", "evidence": quiet}])
         table.extend(class_table(name, boxes))
     return report, flags, table
 
