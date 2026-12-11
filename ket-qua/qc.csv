@@ -1,0 +1,61 @@
+lot,frame,box_id,class,lot_sha256,reviewer,code,level,note
+lo1,s01f29,p22,Car,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,OK,,"xe sau dải cây, box ôm đủ"
+lo1,s01f29,p24,Cyclist,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,"box trong bụi cây, camera không có xe đạp"
+lo1,s01f29,p28,Cyclist,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,box trên thân cây
+lo1,s01f59,p4,Cyclist,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,OK,,"xe máy có người lái, box khớp"
+lo1,s01f59,p32,Cyclist,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,"bụi cây và thân cây, không có người"
+lo1,s03f21,p20,Car,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,"vạch qua đường có cọc tiêu, không có xe"
+lo1,s03f49,p16,Car,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,"bụi cây ở 44 m, LiDAR gần như trống"
+lo1,s03f49,p34,Car,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E4,chinh,"là xe máy có người lái sau rào, nên là Cyclist"
+lo1,s05f39,p16,Cyclist,400b468107841410ecb784ac7df0253a17948186e3ca8d48648a0a3d7ad1c80a,P1,E6,chinh,bụi cây cạnh cột đèn
+lo2,s01f05,p10,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe trắng ở 38 m
+lo2,s01f05,p12,Cyclist,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,E6,chinh,"cổng rào ở 40 m, không thấy xe đạp"
+lo2,s01f44,p4,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe trắng phía trước
+lo2,s01f44,p5,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe trong dòng kẹt
+lo2,s01f44,p9,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe ngược chiều
+lo2,s01f44,p19,Cyclist,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe máy có người lái
+lo2,s01f44,p21,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe tối màu
+lo2,s01f44,p23,Cyclist,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe đạp có người
+lo2,s03f33,p5,Car,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,OK,,xe phía trước
+lo2,s05f28,p20,Pedestrian,95957e45fbb0c787a4900bff5ec1a036ae34fc434ee620de5edd202c0b9e6be6,P1,E6,chinh,cột biển báo trong bồn cây
+lo3,s01f33,p27,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,OK,,xe phía trước 9 m
+lo3,s03f45,p8,Cyclist,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,cột và cây ở 32 m
+lo3,s03f45,p16,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,"box giữa làn trống, xe trắng nằm bên cạnh"
+lo3,s03f45,p21,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,OK,,xe giữa hai xe
+lo3,s03f45,p22,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,bụi cây ở 39 m
+lo3,s03f45,p30,Cyclist,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,bụi cây
+lo3,s05f12,p3,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,"box phủ dải cây, xe vàng nằm ngoài box"
+lo3,s05f24,p11,Car,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,OK,,"xe sedan đen, đáy chạm đường"
+lo3,s05f24,p13,Pedestrian,7f44a7aa234d8f1a7c6dd9ee599e50c81ce70a068da530a692f1af867742dc81,P2,E6,chinh,"mép biển quảng cáo, người đi bộ ở bên trái box"
+lo4,s02f06,p3,Car,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,OK,,xe đỗ trong bãi
+lo4,s02f06,p7,Cyclist,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,OK,,người dắt xe đạp cạnh cổng
+lo4,s03f52,p17,Cyclist,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,E6,chinh,bụi cây sau rào
+lo4,s03f52,p19,Car,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,E6,chinh,"box ở 1 m quanh tâm LiDAR, trùng xe thu dữ liệu"
+lo4,s03f52,p22,Car,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,OK,,"xe sau hàng cây, thấy nóc"
+lo4,s04f07,p1,Car,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,OK,,"xe sau rào, box sau sửa ôm đủ chiều dài"
+lo4,s04f07,p23,Cyclist,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,E6,chinh,rào và hàng cây
+lo4,s04f07,p26,Cyclist,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,E6,chinh,rào chắn vàng
+lo4,s04f27,p14,Cyclist,7376ef2e15576f4aee69d553592818a448d3c2bb88235f9c0604eb13c8067ccd,P3,OK,,xe máy có người lái
+lo5,s01f18,p28,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,chinh,gốc cây và bồn cây
+lo5,s01f40,p4,Cyclist,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,nhe,"camera bị thân xe che, LiDAR thưa ở 49 m, chưa chắc"
+lo5,s01f40,p5,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,OK,,xe trắng cạnh xe thu
+lo5,s01f40,p12,Cyclist,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,nhe,"camera bị thân xe che, LiDAR thưa ở 40 m, chưa chắc"
+lo5,s02f33,p16,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,chinh,gốc cây
+lo5,s02f33,p28,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,OK,,xe sedan đen
+lo5,s04f13,p19,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,chinh,rào và thảm cỏ
+lo5,s04f58,p20,Cyclist,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,chinh,tường quây công trình
+lo5,s05f19,p2,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,OK,,xe ở 37 m
+lo5,s05f19,p16,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E7,nhe,"box lệch sau xe tối màu, ít điểm trong box"
+lo5,s05f19,p31,Car,64215ae2bec013bbd5f02b4ae65498a26f743fb62768410575b1cf00ad8988af,P4,E6,chinh,dải cây sát đường ở 8 m
+lo6,s01f43,p6,Car,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,OK,,xe trong dòng kẹt
+lo6,s01f43,p18,Car,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,dải cây
+lo6,s01f43,p32,Cyclist,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E7,chinh,"người đạp xe nằm bên trái box, box ôm thân cây"
+lo6,s01f56,p9,Cyclist,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,OK,,xe máy ở 42 m
+lo6,s01f56,p20,Pedestrian,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,thân cây
+lo6,s02f34,p5,Pedestrian,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,OK,,người đứng cạnh gốc cây
+lo6,s02f34,p29,Car,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,OK,,"SUV xanh, đáy chạm đường sau sửa"
+lo6,s03f57,p23,Cyclist,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,bụi cây dưới biển chỉ đường
+lo6,s03f57,p35,Cyclist,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,cây và rào
+lo6,s03f57,p37,Cyclist,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,bụi cây ở 38 m
+lo6,s04f47,p13,Car,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,E6,chinh,"nhà chờ xe buýt, không có xe"
+lo6,s05f41,p7,Car,62f7498965b6214b55399720e0c0d9b1596086d74d7d91bcdf0866da86481980,P5,OK,,"xe trắng 6 m, đáy chạm đường sau sửa"

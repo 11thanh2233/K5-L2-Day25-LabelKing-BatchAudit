@@ -1,0 +1,97 @@
+{
+  "group": "LabelKing",
+  "lots": {
+    "lo1": {
+      "flag": true,
+      "type": "L-XY",
+      "scope": "tất cả class",
+      "fix": {
+        "dx": -0.38,
+        "dy": 0.34,
+        "drop": [
+          "s01f29:p10",
+          "s01f29:p13"
+        ]
+      },
+      "evidence": "batch_rule_xy: Car muốn dịch (-0.35; 0.35) tăng 45% điểm, Cyclist (-0.40; 0.35) tăng 72%; lô khác ≤ 9%. Mở s01f29:p2: box lệch khỏi xe ~0,5 m. Sau sửa dịch tốt nhất (0; 0).",
+      "verdict": "Release",
+      "root_cause": "cảm biến",
+      "opened": 5,
+      "final_file": "lo1_fixed.json"
+    },
+    "lo2": {
+      "flag": false,
+      "type": "L-NONE",
+      "scope": "",
+      "fix": {},
+      "evidence": "Không chỉ số nào vượt ngưỡng: Car 0,99/1,02/1,01 lần Car điển hình, khe đáy Car 0,08 m, Cyclist ngược 0/3 cặp. Mở 3 box: 2 OK, 1 E4 (SUV gọi là Truck, TK-6). QC 2/10 lỗi.",
+      "verdict": "Release",
+      "root_cause": "nhãn",
+      "opened": 3,
+      "final_file": ""
+    },
+    "lo3": {
+      "flag": true,
+      "type": "L-YAW",
+      "scope": "Cyclist",
+      "fix": {
+        "class": "Cyclist",
+        "dyaw": 3.1416
+      },
+      "evidence": "batch_rule_yaw: 7/10 Cyclist ngược Car gần nhất (0,70), lô khác 0,00-0,48; theo phía đường 17 ngược / 3 thuận. Camera s03f45:p2 xe máy quay ngược. Sau sửa 0,30.",
+      "verdict": "Release",
+      "root_cause": "model",
+      "opened": 5,
+      "final_file": "lo3_fixed.json"
+    },
+    "lo4": {
+      "flag": true,
+      "type": "L-SIZE",
+      "scope": "Car",
+      "fix": {
+        "class": "Car",
+        "scale_l": 1.17,
+        "scale_w": 1.17,
+        "scale_h": 1.17,
+        "keep_base": true
+      },
+      "evidence": "batch_rule_size: Car 3,54x1,49x1,27 m = 0,80/0,83/0,82 lần Car điển hình, 0/135 trong Bảng 4.3 (lô khác 51-69%); khe đáy 0,09 m bình thường. Mở s05f09:p13, s02f27:p7: box ngắn hơn xe. Sau sửa 61% trong bảng.",
+      "verdict": "Release",
+      "root_cause": "quy trình",
+      "opened": 5,
+      "final_file": "lo4_fixed.json"
+    },
+    "lo5": {
+      "flag": false,
+      "type": "L-NONE",
+      "scope": "",
+      "fix": {
+        "drop": [
+          "s05f19:p23",
+          "s05f19:p27",
+          "s01f18:p21",
+          "s01f40:p29",
+          "s02f33:p18"
+        ]
+      },
+      "evidence": "Cờ L-Z/L-SIZE Pedestrian ở bản script đầu (khe đáy 0,49 m, n=10, Q25 -0,20) là box ma: 3/3 Pedestrian mở ra là thân cây/cột. Car khe đáy 0,14 m, tỉ lệ 0,93/0,97/0,97. Chỉ xoá 5 box ma đã mở.",
+      "verdict": "Release",
+      "root_cause": "model",
+      "opened": 5,
+      "final_file": "lo5_fixed.json"
+    },
+    "lo6": {
+      "flag": true,
+      "type": "L-Z",
+      "scope": "tất cả class",
+      "fix": {
+        "dz": -0.45
+      },
+      "evidence": "batch_rule_base: khe đáy Car 0,52 m (Q25 0,34), Cyclist 0,56 m; lô khác 0,03-0,21 m. Mở s01f56:p35: box trên nóc xe. Sau sửa Car 0,07 m, Cyclist 0,11 m.",
+      "verdict": "Release",
+      "root_cause": "cảm biến",
+      "opened": 5,
+      "final_file": "lo6_fixed.json"
+    }
+  }
+}
